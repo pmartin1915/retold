@@ -198,7 +198,11 @@ final class DemoCaptureEngine: CaptureEngine, @unchecked Sendable {
         self.continuation = continuation
     }
 
-    func microphonePermission() async -> MicrophonePermission { .granted }
+    /// `-RetoldFirstRun` keeps the permission undetermined (drainLaunchInbox re-reads it) so the
+    /// first-run screen stays up for the FlowTests capture.
+    func microphonePermission() async -> MicrophonePermission {
+        ProcessInfo.processInfo.arguments.contains("-RetoldFirstRun") ? .undetermined : .granted
+    }
     func requestMicrophonePermission() async -> MicrophonePermission { .granted }
 
     func start(captureID: UUID, audioURL: URL, route: TranscriptionRoute) async {
