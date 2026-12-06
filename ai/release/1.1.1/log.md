@@ -1,10 +1,10 @@
-# Retold 1.1.1 release-train run log (stopped before submit)
+# Retold 1.1.1 release-train run log (submitted)
 
 Run: 2026-12-06, perrypc. Perry's call: "TestFlight only, I check it first".
 
 ## Hold gate
 1. Apple open request: none (ASC: no open review submissions).
-2. Device check: Perry asked to check first; this run stops before submit. Submit waits for his go.
+2. Device check: Perry checked TestFlight 23.1 and said "authorized" (2026-12-06). Cleared.
 3. Clinical diff: n/a (not clinical).
 4. Money: retold is PUBLIC (free Actions). No billing prompt seen.
 
@@ -18,6 +18,7 @@ Run: 2026-12-06, perrypc. Perry's call: "TestFlight only, I check it first".
 6. Age rating socialMedia=False (PASS).
 7. releaseType AFTER_APPROVAL (PASS).
 8. asc-check.txt: no FAIL lines.
-9-10. NOT DONE on purpose: no submission created.
+9. Submit: review submission c9b7b2d1-fe77-47a7-8dc5-3488fd85e5c9, item YzliN2IyZDEtZmU3Ny00N2E3LThkYzUtMzQ4OGZkODVlNWM5fDZ8ODk3MDM4MjQ4 (version f875ec17 only, re-read before submit). submitted:true at 2026-12-06T19:39:45Z.
+10. Confirmed WAITING_FOR_REVIEW, AFTER_APPROVAL, build 23.1 (asc-check.txt).
 11. STATE updated.
-12. Not live.
+12. Live: pending approval; Store Watch confirms.
