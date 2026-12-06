@@ -224,6 +224,18 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-dark-story")
     }
 
+    /// First run (comeup 4): the microphone screen on the paper canvas with its one primary action.
+    /// `-RetoldFirstRun` is DEBUG only; the Allow button is never tapped.
+    func testFirstRunScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldFirstRun"]
+        app.launch()
+        let allow = app.buttons["Allow microphone"].firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "First run did not show Allow microphone")
+        settle(1.0)
+        attach(app, named: "check-first-run")
+    }
+
     /// Opens the demo story "Summers at the lake house" from Home.
     private func openStory(in app: XCUIApplication) -> Bool {
         let story = app.descendants(matching: .any)
