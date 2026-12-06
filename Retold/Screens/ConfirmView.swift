@@ -37,7 +37,6 @@ struct ConfirmView: View {
     /// comeup 4 (F2): single-flight. dismiss() is asynchronous, so a fast second tap on File it
     /// would otherwise file again, hit `alreadyFiled` and raise "Save failed" over a save that worked.
     @State private var filing = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// comeup run 2, V1: bumped by Use this / Not this / choice taps for a selection haptic.
     @State private var choiceTick = 0
     /// Perry 2026-11-12: a greyed File it left him unsure what was required. File it stays tappable;
