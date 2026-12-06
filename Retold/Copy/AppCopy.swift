@@ -75,7 +75,7 @@ enum AppCopy {
     /// Settings row: remove the model.
     static let whisperDelete = "Delete the model"
     /// Settings row: the download or preparation failed; the detail follows.
-    static let whisperFailed = "The download did not finish. "
+    static let whisperFailed = "The download did not finish. Check your connection and try again."
     /// Settings footnote.
     static let whisperFootnote = "With the model, Retold writes the transcript you keep after you stop. Without it, Retold keeps the live transcript. Recordings never leave this iPhone."
     /// R6b: home screen title (the week-0 scaffold's, moved here so views carry no literals).

@@ -55,6 +55,7 @@ struct PeriodEditSheet: View {
     @State private var text: String
     @State private var isDuplicate = false
     @State private var saveFailed = false
+    @FocusState private var fieldFocused: Bool
 
     init(target: PeriodSheetTarget) {
         self.target = target
@@ -76,6 +77,7 @@ struct PeriodEditSheet: View {
             Form {
                 Section {
                     TextField(AppCopy.newPeriodPlaceholder, text: $text)
+                        .focused($fieldFocused)
                     if isDuplicate {
                         Text(AppCopy.duplicatePeriod)
                             .font(.footnote)
@@ -84,6 +86,7 @@ struct PeriodEditSheet: View {
                 }
             }
             .paperPage()
+            .onAppear { fieldFocused = true }
             .navigationTitle(isAdd ? AppCopy.addPeriod : AppCopy.renamePeriod)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -27,6 +27,8 @@ struct SetAsideView: View {
                                 bringBack(question)
                             }
                             .buttonStyle(.borderless)
+                            .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                     }
                 }
