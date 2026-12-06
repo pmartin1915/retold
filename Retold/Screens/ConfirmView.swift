@@ -692,6 +692,18 @@ struct ConfirmView: View {
     }
 
     private func file() {
+        // comeup 4 (Sol F1): a name typed in the person or place field enters the draft only on
+        // Return, so File it used to drop it silently. Commit pending text first.
+        let person = newPersonName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !person.isEmpty {
+            mutateDraft(animated: false) { $0.addTypedPerson(.new(person)) }
+            newPersonName = ""
+        }
+        let place = newPlaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !place.isEmpty {
+            mutateDraft(animated: false) { $0.setTypedPlace(.new(place)) }
+            newPlaceName = ""
+        }
         guard let draft, !filing else { return }
         filing = true
         do {

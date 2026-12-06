@@ -140,6 +140,7 @@ struct EpisodeView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
+                .disabled(!playback.canPlay(capture.id))   // comeup 4 (Sol F6): no dead seek when the audio is gone
                 .accessibilityLabel("\(ExportManifest.formatClock(segment.start)), \(segment.text)")
                 .accessibilityHint(AppCopy.seekHint)
             }
