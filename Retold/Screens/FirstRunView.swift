@@ -22,6 +22,7 @@ struct FirstRunView: View {
                 .accessibilityHidden(true)
             Text("Retold")
                 .font(.system(.largeTitle, design: DesignTokens.wordsFontDesign, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
             Text(AppCopy.micPrompt)
                 .font(.title3)
                 .multilineTextAlignment(.center)
