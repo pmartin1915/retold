@@ -1,0 +1,7 @@
+A round of small fixes.
+- The first screen that asks for the microphone now matches the rest of the app.
+- Tapping File it twice no longer shows a false "Save failed" over a good save.
+- A name you type for a person or place is kept when you file, even if you do not press Return.
+- Playback keeps its place when a call comes in or headphones come out.
+- The Bring back button is easier to tap, and a failed transcript download now says what to do.
+- At the largest text sizes the confirm bar no longer covers part of the screen.

@@ -1,0 +1,14 @@
+VERSION 1.1.1  id=f875ec17-8a17-4bd9-9fc6-33b63e6e1316  state=PREPARE_FOR_SUBMISSION  releaseType=AFTER_APPROVAL  first_release=False
+
+PASS  releaseType AFTER_APPROVAL (want AFTER_APPROVAL)
+PASS  build 23.1 (id 04668006-47bb-4ff9-92a8-6241eeda0af1) VALID expired=False
+PASS  TestFlight What to Test: 529 chars
+PASS  [en-US] What's New 529 chars: 'A round of small fixes.\n- The first screen that asks for the microphon'
+PASS  [en-US] APP_IPHONE_67: 5 shots
+PASS  review contact set: True
+PASS  review notes 2757 chars (truth is checked by hand)
+PASS  age rating socialMedia=False (appInfo 6d23b930 PREPARE_FOR_SUBMISSION)
+
+NOT CHECKED (console only, verify by eye): App Privacy published, Regulated Medical Device declaration, whether the review notes are still TRUE, What's New house voice.
+
+release check: no FAIL lines.

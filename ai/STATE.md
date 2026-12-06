@@ -3,7 +3,7 @@
 **Updated 2026-12-06.** Keep this to one screen. Update it in the same commit as any change of state, and replace lines rather than appending dated entries. Older state is in `ai/archive/STATE-through-2026-10-04.md`; handoffs older than two weeks are in `ai/archive/` (none in `ai/`; this repo keeps handoffs in `docs/`, newest `docs/HANDOFF-2026-10-04-r7b-merged-device-sitting-next.md`).
 
 ## Critical path
-**2026-12-06: 1.1.0 (build 22.1, release SHA `48516dd`) is LIVE** (App Store lookup: version 1.1.0, released 2026-11-30, "Retold: Life Stories, Spoken"). Submitted 2026-11-17 (submission 38f3853a), run log `ai/release/1.1.0/log.md`. Comeup pass 4 runs on branch `comeup/2026-12-05` (lane comeup-retold); next ship is 1.1.1 or 1.2 via `/release-train retold`.
+**2026-12-06: 1.1.0 (build 22.1, release SHA `48516dd`) is LIVE** (App Store lookup: released 2026-11-30). **1.1.1 is on TestFlight, NOT submitted:** build 23.1 (deploy run 23, release SHA `c54e210`, includes comeup run 4 PRs #41-#43 and bump PR #44), VALID, internal testing. ASC version record 1.1.1 (`f875ec17`) is PREPARE_FOR_SUBMISSION with build 23.1 attached, What's New written (`ai/release/1.1.1/whats-new.txt`), AFTER_APPROVAL, read-only check clean (`ai/release/1.1.1/asc-check.txt`). Perry's call (2026-12-06): "TestFlight only, I check it first"; after his phone check and go, run the submit step of `/release-train retold 1.1.1`. Screenshots are the 1.1.0 set; the first-run screen changed visibly (not in the five). Run log `ai/release/1.1.1/log.md`. Next round picks (Perry 2026-12-06): save-status pill, resume card, coach tour (`ai/comeup/2026-12-06/adjudication.md`).
 
 **2026-11-16: 1.1.0 engine is on main (PR #40, `48516dd`; spec `docs/WHISPER-PASS-SPEC.md`).** Live text is Apple `fast`. After Stop, when the user has downloaded the model, a Whisper turbo pass over the saved audio makes the kept transcript. Apple's transcript is kept on any fallback (error, short result, timeout, low memory, corrections, model deleted, 2 attempts). The model is offered, not forced: a one-time Home prompt, a Wi-Fi-only download, and a Settings row (Better transcripts) to download or delete it. Sol (Codex pmartin18551998) reviewed it in two rounds, and every high and medium was fixed. PR #37 (listen hardening) merged first (`abf6cf7`). TestFlight build 1.1.0 (22.1) uploaded by deploy run 22 (`48516dd`). **Perry chose to try the TestFlight build before submitting.** After his go, run `/release-train retold` for 1.1.0. Never submit the parked 1.0 (14.1). The engine numbers are in PR #37 comment 6924576219.
 
@@ -12,7 +12,7 @@
 1.1 work on main: comeup run 2 (#26-#31, 2026-11-09) and run 3 (#33, #35, 2026-11-11: recorder capsule + record ring, cheap live text, serif for the user's words, story/confirm/Home redesign, dark-mode CI capture). **1.1.0 build 16.1 (deploy run 16, main `bc11052`) uploaded to TestFlight 2026-11-11**; no submission. Scorecards: `ai/comeup/2026-11-09/`, `ai/comeup/2026-11-10/`.
 
 ## Waiting on Perry
-- Nothing. 1.1.0 is live; if Apple asks for anything, it shows in Resolution Center.
+- Phone-check TestFlight build 1.1.1 (23.1), then say go to submit 1.1.1. If Apple asks for anything on 1.1.0, it shows in Resolution Center.
 
 ## Hard dates
 - 2026-10-16: StoryCue submit (frees Perry's device time).
