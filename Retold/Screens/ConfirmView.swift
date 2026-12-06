@@ -34,6 +34,9 @@ struct ConfirmView: View {
     @State private var newPlaceName = ""
     /// comeup run 2: a failed File it used to do nothing visible.
     @State private var fileFailed = false
+    /// comeup 4 (F2): single-flight. dismiss() is asynchronous, so a fast second tap on File it
+    /// would otherwise file again, hit `alreadyFiled` and raise "Save failed" over a save that worked.
+    @State private var filing = false
     /// comeup run 2, V1: bumped by Use this / Not this / choice taps for a selection haptic.
     @State private var choiceTick = 0
     /// Perry 2026-11-12: a greyed File it left him unsure what was required. File it stays tappable;
@@ -65,11 +68,16 @@ struct ConfirmView: View {
                         .primaryActionBar {
                             // Always laid out, shown only while File it is unavailable, so the
                             // bar does not change height as the first letter of a title is typed.
-                            Text(AppCopy.titleNeededHint)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .opacity(current.canFile ? 0 : 1)
-                                .accessibilityHidden(current.canFile)
+                            // comeup 4 (F4): at accessibility sizes the persistent hint plus the
+                            // button covered a third of the sheet, so there it shows only while
+                            // File it is unavailable; the button's hint still carries it for VoiceOver.
+                            if !dynamicTypeSize.isAccessibilitySize || !current.canFile {
+                                Text(AppCopy.titleNeededHint)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .opacity(current.canFile ? 0 : 1)
+                                    .accessibilityHidden(current.canFile)
+                            }
                             Button {
                                 if current.canFile {
                                     file()
@@ -82,6 +90,7 @@ struct ConfirmView: View {
                                     .frame(maxWidth: .infinity)
                             }
                             .primaryAction()
+                            .disabled(filing)
                             .accessibilityHint(current.canFile ? "" : AppCopy.titleNeededHint)
                         }
                 } else {
@@ -683,7 +692,20 @@ struct ConfirmView: View {
     }
 
     private func file() {
-        guard let draft else { return }
+        // comeup 4 (Sol F1): a name typed in the person or place field enters the draft only on
+        // Return, so File it used to drop it silently. Commit pending text first.
+        let person = newPersonName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !person.isEmpty {
+            mutateDraft(animated: false) { $0.addTypedPerson(.new(person)) }
+            newPersonName = ""
+        }
+        let place = newPlaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !place.isEmpty {
+            mutateDraft(animated: false) { $0.setTypedPlace(.new(place)) }
+            newPlaceName = ""
+        }
+        guard let draft, !filing else { return }
+        filing = true
         do {
             try ConfirmFiler.file(draft, capture: capture, in: modelContext)
             switch draft.resolvedTitle {
@@ -694,6 +716,7 @@ struct ConfirmView: View {
             dismiss()
         } catch {
             // Filing failures keep the unchanged draft on screen, per the R7a contract, and say so.
+            filing = false
             fileFailed = true
         }
     }

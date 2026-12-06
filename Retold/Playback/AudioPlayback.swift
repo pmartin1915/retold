@@ -26,6 +26,21 @@ final class AudioPlayback {
 
     init(files: CaptureFiles) {
         self.files = files
+        // comeup 4 (Kimi F1): a call, Siri or an unplugged headset pauses playback and keeps the
+        // listener's place instead of dropping it. Never auto-resumes. One instance for the app's
+        // life, so the observers are never removed.
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                == AVAudioSession.InterruptionType.began.rawValue
+            guard began else { return }
+            Task { @MainActor in self?.pause() }
+        }
+        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            guard reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor in self?.pause() }
+        }
     }
 
     /// The audio file exists. One FileManager call, cheap enough per row.
@@ -135,8 +150,14 @@ final class AudioPlayback {
                 guard !Task.isCancelled, let self, let player = self.player else { return }
                 if player.isPlaying {
                     self.currentTime = player.currentTime
-                } else {
+                } else if self.duration - self.currentTime <= 0.75 {
+                    // Reached the end.
                     self.stop()
+                    return
+                } else {
+                    // The system paused it (a call, Siri) before the notification reached us:
+                    // keep the place.
+                    self.pause()
                     return
                 }
             }

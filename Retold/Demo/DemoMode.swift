@@ -12,7 +12,7 @@ enum DemoMode {
 
     /// The demo composition root: an in-memory store seeded with a small fictional library, a
     /// per-launch temp capture directory, and mock capture/transcription seams. The permission is
-    /// .granted up front, so FirstRunView (the only reader of `engine`/`prefetch`) never appears.
+    /// .granted up front, so FirstRunView (the only reader of `engine`/`prefetch`) never appears, except under `-RetoldFirstRun` (FlowTests captures it; the Allow button is never tapped).
     @MainActor
     static func makeServices() throws -> LiveCapture.LiveCaptureServices {
         let files = CaptureFiles(root: FileManager.default.temporaryDirectory
@@ -29,7 +29,7 @@ enum DemoMode {
             importer: JournalImporter(files: files, durationProbe: MockDurationProbe(),
                                       protector: MockFileProtector()),
             container: container,
-            initialPermission: .granted,
+            initialPermission: ProcessInfo.processInfo.arguments.contains("-RetoldFirstRun") ? .undetermined : .granted,
             protectedDataAvailable: true,
             makeWriter: { _, captureID in MockJournalWriter(captureID: captureID) })
         return LiveCapture.LiveCaptureServices(
@@ -198,7 +198,11 @@ final class DemoCaptureEngine: CaptureEngine, @unchecked Sendable {
         self.continuation = continuation
     }
 
-    func microphonePermission() async -> MicrophonePermission { .granted }
+    /// `-RetoldFirstRun` keeps the permission undetermined (drainLaunchInbox re-reads it) so the
+    /// first-run screen stays up for the FlowTests capture.
+    func microphonePermission() async -> MicrophonePermission {
+        ProcessInfo.processInfo.arguments.contains("-RetoldFirstRun") ? .undetermined : .granted
+    }
     func requestMicrophonePermission() async -> MicrophonePermission { .granted }
 
     func start(captureID: UUID, audioURL: URL, route: TranscriptionRoute) async {

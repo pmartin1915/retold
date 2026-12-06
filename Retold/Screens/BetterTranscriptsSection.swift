@@ -33,8 +33,8 @@ struct BetterTranscriptsSection: View {
                     }
                 }
                 .disabled(deleting)
-            case .failed(let detail):
-                Text(AppCopy.whisperFailed + detail)
+            case .failed:
+                Text(AppCopy.whisperFailed)
                 Button(AppCopy.tryAgain) { manager.requestDownload() }
             }
         } header: {
