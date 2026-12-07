@@ -49,7 +49,7 @@ struct HomeView: View {
             List {
                 // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable recording,
                 // one tap from the confirm sheet, above the full Unfiled list.
-                if let resumable = unfiledCaptures.first(where: isFileable) {
+                if showResume, let resumable = unfiledCaptures.first(where: isFileable) {
                     Section {
                         resumeCard(resumable)
                             .listRowBackground(Color.clear)
@@ -224,6 +224,7 @@ struct HomeView: View {
             try? DefaultPeriods.seedIfNeeded(modelContext, defaults: .standard)
             _ = try? AnswerAttacher.attachPending(in: modelContext)
             handleAutoPresent()
+            if !(unfiledCaptures.isEmpty && episodes.isEmpty) { tourDone = true }
             considerWhisperOffer()
         }
         .onChange(of: autoPresentID) { _, _ in
@@ -238,6 +239,14 @@ struct HomeView: View {
                 _ = try? AnswerAttacher.attachPending(in: modelContext)
             }
         }
+    }
+
+    /// Hidden in the App Store screenshot demo (its Home shot is unchanged) unless -RetoldResume.
+    private var showResume: Bool {
+        #if DEBUG
+        if DemoMode.isActive { return ProcessInfo.processInfo.arguments.contains("-RetoldResume") }
+        #endif
+        return true
     }
 
     private var showTour: Bool {
@@ -263,7 +272,7 @@ struct HomeView: View {
             Text(AppCopy.resumeWaiting(unfiledCaptures.count))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button(AppCopy.resumeButton) { present(capture) }
+            Button(AppCopy.finishFilingButton) { present(capture) }
                 .buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

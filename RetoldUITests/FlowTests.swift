@@ -240,7 +240,7 @@ final class FlowTests: XCTestCase {
     /// button opens the confirm sheet.
     func testResumeCardOpensConfirm() {
         let app = XCUIApplication()
-        app.launchArguments = ["-RetoldDemo"]
+        app.launchArguments = ["-RetoldDemo", "-RetoldResume"]
         app.launch()
         let finish = app.buttons["Finish filing"].firstMatch
         XCTAssertTrue(finish.waitForExistence(timeout: 10), "Resume card is missing")

@@ -278,7 +278,7 @@ enum AppCopy {
     static let keptOnPhoneLabel = "Kept on this iPhone as you speak"
     /// Home resume card: heading, button and the count line.
     static let resumeTitle = "Pick up where you left off"
-    static let resumeButton = "Finish filing"
+    static let finishFilingButton = "Finish filing"
     static func resumeWaiting(_ count: Int) -> String {
         count == 1 ? "1 recording is waiting to be filed." : "\(count) recordings are waiting to be filed."
     }
@@ -292,7 +292,7 @@ enum AppCopy {
     static let all: [String] = [
         keptOnPhoneLabel,
         resumeTitle,
-        resumeButton,
+        finishFilingButton,
         resumeWaiting(1),
         resumeWaiting(2),
         tourTitle,
