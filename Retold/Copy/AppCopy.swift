@@ -273,7 +273,33 @@ enum AppCopy {
     /// R7c: alert shown when a delete fails.
     static let deleteFailed = "The recording couldn't be deleted. Try again."
 
+    // comeup run 5 (Perry's picks, 2026-12-06).
+    /// Recorder: the true statement that audio and journal are on disk while recording.
+    static let keptOnPhoneLabel = "Kept on this iPhone as you speak"
+    /// Home resume card: heading, button and the count line.
+    static let resumeTitle = "Pick up where you left off"
+    static let resumeButton = "Finish filing"
+    static func resumeWaiting(_ count: Int) -> String {
+        count == 1 ? "1 recording is waiting to be filed." : "\(count) recordings are waiting to be filed."
+    }
+    /// Home coach tour, shown once on an empty library.
+    static let tourTitle = "How Retold works"
+    static let tourStep1 = "Tap Record a memory and tell one story, in your own words."
+    static let tourStep2 = "Stop when you are done. Retold keeps your words as you said them."
+    static let tourStep3 = "File it under a title, and find it later by person, place or time."
+    static let tourDone = "Got it"
+
     static let all: [String] = [
+        keptOnPhoneLabel,
+        resumeTitle,
+        resumeButton,
+        resumeWaiting(1),
+        resumeWaiting(2),
+        tourTitle,
+        tourStep1,
+        tourStep2,
+        tourStep3,
+        tourDone,
         newerPhoneReason,
         appleIntelligenceOffReason,
         modelsDownloadingReason,

@@ -32,6 +32,8 @@ struct HomeView: View {
     /// Whisper pass (docs/WHISPER-PASS-SPEC.md section 5): the one-time offer of the model.
     @AppStorage("retold.whisper.offered") private var whisperOffered = false
     @State private var showingWhisperOffer = false
+    /// comeup run 5 (Perry's pick; BoardBound TodayTour): shown once, on an empty library.
+    @AppStorage("retold.tour.done") private var tourDone = false
 
     private var sections: [TimelineSection] {
         Timeline.sections(
@@ -45,6 +47,22 @@ struct HomeView: View {
         let episodesByID = Dictionary(episodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         NavigationStack {
             List {
+                // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable recording,
+                // one tap from the confirm sheet, above the full Unfiled list.
+                if let resumable = unfiledCaptures.first(where: isFileable) {
+                    Section {
+                        resumeCard(resumable)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
+                if showTour {
+                    Section {
+                        tourCard
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
                 if !unfiledCaptures.isEmpty {
                     EyebrowSection(AppCopy.unfiledHeader) {
                         ForEach(unfiledCaptures) { capture in
@@ -220,6 +238,55 @@ struct HomeView: View {
                 _ = try? AnswerAttacher.attachPending(in: modelContext)
             }
         }
+    }
+
+    private var showTour: Bool {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-RetoldTour") { return true }
+        if DemoMode.isActive { return false }
+        #endif
+        return !tourDone && unfiledCaptures.isEmpty && episodes.isEmpty
+    }
+
+    private func isFileable(_ capture: Capture) -> Bool {
+        switch ConfirmDraft.unfiledRow(status: capture.transcriptionStatus, transcript: capture.completedTranscript) {
+        case .ready, .noTranscript: return true
+        case .transcribing: return false
+        }
+    }
+
+    private func resumeCard(_ capture: Capture) -> some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
+            Text(AppCopy.resumeTitle)
+                .font(.title3.weight(.semibold))
+                .fontDesign(DesignTokens.wordsFontDesign)
+            Text(AppCopy.resumeWaiting(unfiledCaptures.count))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button(AppCopy.resumeButton) { present(capture) }
+                .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignTokens.Spacing.l)
+        .paperCard()
+    }
+
+    private var tourCard: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
+            Text(AppCopy.tourTitle)
+                .font(.title3.weight(.semibold))
+                .fontDesign(DesignTokens.wordsFontDesign)
+                .accessibilityAddTraits(.isHeader)
+            Text("1. " + AppCopy.tourStep1)
+            Text("2. " + AppCopy.tourStep2)
+            Text("3. " + AppCopy.tourStep3)
+            Button(AppCopy.tourDone) { tourDone = true }
+                .buttonStyle(.bordered)
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignTokens.Spacing.l)
+        .paperCard()
     }
 
     private func showPendingFiled() {
