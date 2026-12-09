@@ -236,6 +236,31 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-first-run")
     }
 
+    /// Resume card (comeup 5): the demo's unfiled recording is offered at the top of Home, and its
+    /// button opens the confirm sheet.
+    func testResumeCardOpensConfirm() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldResume"]
+        app.launch()
+        let finish = app.buttons["Finish filing"].firstMatch
+        XCTAssertTrue(finish.waitForExistence(timeout: 10), "Resume card is missing")
+        settle(1.0)
+        attach(app, named: "check-resume-card")
+        finish.tap()
+        XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Finish filing did not open the confirm sheet")
+    }
+
+    /// Coach tour (comeup 5): shown once; Got it dismisses it. `-RetoldTour` (DEBUG) forces it.
+    func testCoachTourShows() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldTour"]
+        app.launch()
+        let gotIt = app.buttons["Got it"].firstMatch
+        XCTAssertTrue(gotIt.waitForExistence(timeout: 10), "Coach tour is missing")
+        settle(1.0)
+        attach(app, named: "check-coach-tour")
+    }
+
     /// Opens the demo story "Summers at the lake house" from Home.
     private func openStory(in app: XCUIApplication) -> Bool {
         let story = app.descendants(matching: .any)
