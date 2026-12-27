@@ -89,6 +89,9 @@ enum QuestionActions {
         now: Date = Date()
     ) throws -> UUID {
         let question = try persist(offer, target: target, in: context, now: now)
+        // Choosing to answer a question that was set aside reopens it (a phrase picked again in
+        // ThreadView); no effect on any other status.
+        question.bringBack()
         question.markShown(at: now)
         do {
             try context.save()

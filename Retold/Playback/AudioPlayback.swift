@@ -43,6 +43,8 @@ final class AudioPlayback {
         }
     }
 
+    func audioURL(for captureID: UUID) -> URL { files.audioURL(for: captureID) }
+
     /// The audio file exists. One FileManager call, cheap enough per row.
     func canPlay(_ captureID: UUID) -> Bool {
         FileManager.default.fileExists(atPath: files.audioURL(for: captureID).path)

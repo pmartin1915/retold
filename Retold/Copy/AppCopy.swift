@@ -123,9 +123,7 @@ enum AppCopy {
     /// R7a: period picker option for no period.
     static let noPeriod = "Not in a period"
     /// Home: under a period's name when it holds no stories yet (comeup run 3).
-    static let noStoriesYet = "No stories yet"
-    /// Home: under a period's name, how many stories it holds.
-    static func storyCount(_ count: Int) -> String { count == 1 ? "1 story" : "\(count) stories" }
+    static let noStoriesYet = "Nothing told yet. Start anywhere."
     /// R7a: period picker option for a new period.
     static let newPeriod = "New period…"
     /// R7a: prompt for a new period title.
@@ -235,6 +233,8 @@ enum AppCopy {
     static let startFailedTitle = "Recording could not start"
     /// Alert message prefix; the technical detail follows it.
     static let startFailedMessage = "Nothing was recorded. Close Retold and try again. Details: "
+    /// Alert message when a call or another app holds the microphone.
+    static let micBusy = "A call or another app is using the microphone. Try again when it\u{2019}s finished."
     /// R7b: heading for the open questions on a page.
     static let questionsHeader = "Questions"
     /// R7b: action for answering a question by recording.
@@ -273,7 +273,61 @@ enum AppCopy {
     /// R7c: alert shown when a delete fails.
     static let deleteFailed = "The recording couldn't be deleted. Try again."
 
+    // comeup run 5 (Perry's picks, 2026-12-06).
+    /// Recorder: the true statement that audio and journal are on disk while recording.
+    static let keptOnPhoneLabel = "Kept on this iPhone as you speak"
+    /// Home resume card: heading, button and the count line.
+    static let resumeTitle = "Pick up where you left off"
+    static let finishFilingButton = "Finish filing"
+    static func resumeWaiting(_ count: Int) -> String {
+        count == 1 ? "1 recording is waiting to be filed." : "\(count) recordings are waiting to be filed."
+    }
+    /// Home coach tour, shown once on an empty library.
+    static let tourTitle = "How Retold works"
+    static let tourStep1 = "Tap Record a memory and tell one story, in your own words."
+    static let tourStep2 = "Stop when you are done. Retold keeps your words as you said them."
+    static let tourStep3 = "File it under a title, and find it later by person, place or time."
+    static let tourDone = "Got it"
+
+    // 2026-12-27: say more about your own words.
+    static let threadTitle = "Say more"
+    static let threadHint = "Tap the words you want to say more about."
+    static let threadNeedsMore = "Pick a word or two more."
+    /// Story page: the question a recording answered, above that recording.
+    static let answeredLabel = "In answer to"
+
+    // 2026-12-27: Home asks first, and one thing a day comes back.
+    static let homeGreeting = "What comes to mind?"
+    static let returnHeader = "Listen again"
+    static let returnQuestionHeader = "A question for you"
+    static let hearAgain = "Hear it again"
+    static let notToday = "Not today"
+    static let openStory = "Open the story"
+    /// Person page: the lines in which the user said this name.
+    static let inYourWords = "In your words"
+
     static let all: [String] = [
+        homeGreeting,
+        returnHeader,
+        returnQuestionHeader,
+        hearAgain,
+        notToday,
+        openStory,
+        inYourWords,
+        threadTitle,
+        threadHint,
+        threadNeedsMore,
+        answeredLabel,
+        keptOnPhoneLabel,
+        resumeTitle,
+        finishFilingButton,
+        resumeWaiting(1),
+        resumeWaiting(2),
+        tourTitle,
+        tourStep1,
+        tourStep2,
+        tourStep3,
+        tourDone,
         newerPhoneReason,
         appleIntelligenceOffReason,
         modelsDownloadingReason,
@@ -291,8 +345,6 @@ enum AppCopy {
         savingLabel,
         liveTextPlaceholder,
         noStoriesYet,
-        storyCount(1),
-        storyCount(2),
         playbackPosition,
         seekHint,
         playbackFailed,
@@ -353,6 +405,7 @@ enum AppCopy {
         themesTitle,
         startFailedTitle,
         startFailedMessage,
+        micBusy,
         setAsideTitle,
         setAsideEmptyTitle,
         setAsideEmptyMessage,

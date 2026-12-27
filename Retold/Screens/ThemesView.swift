@@ -30,7 +30,8 @@ struct ThemesView: View {
                 List {
                     ForEach(groups) { group in
                         EyebrowSection(group.card.title) {
-                            ForEach(Array(group.offers.enumerated()), id: \.offset) { _, offer in
+                            // One question at a time; answering or setting it aside brings the next.
+                            if let offer = group.offers.first {
                                 OfferRow(offer: offer, target: .theme)
                             }
                         }
@@ -40,5 +41,6 @@ struct ThemesView: View {
         }
         .paperPage()
         .navigationTitle(AppCopy.themesTitle)
+        .navigationBarTitleDisplayMode(.large)
     }
 }

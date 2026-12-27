@@ -8,9 +8,16 @@ struct ConfirmView: View {
     let cachedOutcome: FilingOutcome?
     /// R7b: the period of the question this capture answers, if any; pre-picked in the draft.
     let answeredPeriodID: UUID?
+    /// The answers left behind when this sheet was last closed without filing (IDEAS D1), if any.
+    var savedDraft: ConfirmDraft?
     let onOutcome: (FilingOutcome) -> Void
     /// comeup run 2, V2: called with the filed title after a successful File it (Home shows a pill).
     var onFiled: (String) -> Void = { _ in }
+    /// Called when the sheet goes away unfiled, with what had been chosen or typed so far.
+    var onDraft: (ConfirmDraft) -> Void = { _ in }
+    /// The user confirmed Delete recording. Home deletes after the sheet has closed: this view must
+    /// not be on screen reading a model object that no longer exists.
+    var onDelete: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -22,6 +29,9 @@ struct ConfirmView: View {
     @Query(sort: \Place.name) private var places: [Place]
 
     @State private var draft: ConfirmDraft?
+    /// The draft as first built. Only a changed draft is kept: keeping an untouched one from a
+    /// recording still being transcribed would hide the suggestions that arrive later.
+    @State private var untouched: ConfirmDraft?
     @State private var mode: FilingMode?
     @State private var suggestionTask: Task<FilingOutcome, Never>?
     @State private var findingSuggestions = false
@@ -37,6 +47,7 @@ struct ConfirmView: View {
     /// comeup 4 (F2): single-flight. dismiss() is asynchronous, so a fast second tap on File it
     /// would otherwise file again, hit `alreadyFiled` and raise "Save failed" over a save that worked.
     @State private var filing = false
+    @State private var confirmingDelete = false
     /// comeup run 2, V1: bumped by Use this / Not this / choice taps for a selection haptic.
     @State private var choiceTick = 0
     /// Perry 2026-11-12: a greyed File it left him unsure what was required. File it stays tappable;
@@ -109,6 +120,27 @@ struct ConfirmView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppCopy.cancelButton) { dismiss() }
                 }
+                // A botched or pocket recording is noticed here, not on the Unfiled row's swipe.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        confirmingDelete = true
+                    } label: {
+                        Image(systemName: "trash")
+                            .accessibilityLabel(AppCopy.deleteRecordingConfirm)
+                    }
+                    .confirmationDialog(
+                        AppCopy.deleteRecordingTitle,
+                        isPresented: $confirmingDelete,
+                        titleVisibility: .visible
+                    ) {
+                        Button(AppCopy.deleteRecordingConfirm, role: .destructive) {
+                            onDelete()
+                            dismiss()
+                        }
+                    } message: {
+                        Text(AppCopy.deleteRecordingMessage)
+                    }
+                }
             }
         }
         .alert(AppCopy.saveFailedTitle, isPresented: $fileFailed) {
@@ -124,7 +156,18 @@ struct ConfirmView: View {
         }
         .onDisappear {
             suggestionTask?.cancel()
+            keepDraft()
         }
+    }
+
+    /// Cancel, a swipe down and Delete all land here (Home drops the draft once a delete has
+    /// succeeded, so a failed one loses nothing). Names still sitting in a field count as typed.
+    private func keepDraft() {
+        guard var kept = draft, !filing else { return }
+        kept.addTypedPerson(.new(newPersonName))
+        let place = newPlaceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !place.isEmpty { kept.setTypedPlace(.new(place)) }
+        if kept != untouched { onDraft(kept) }
     }
 
     @ViewBuilder
@@ -597,6 +640,10 @@ struct ConfirmView: View {
     @MainActor
     private func load() async {
         guard draft == nil else { return }
+        if let savedDraft {
+            restore(savedDraft)
+            return
+        }
         #if DEBUG
         // `-RetoldDemo` only: a simulator has no Apple Intelligence, so the demo files through the
         // production pipeline over a scripted model (DemoMode.filingPipeline). Without the
@@ -666,6 +713,18 @@ struct ConfirmView: View {
         buildDraft(outcome: outcome)
     }
 
+    /// Puts a kept draft back, with the wheel and the More details fold showing what it holds.
+    private func restore(_ saved: ConfirmDraft) {
+        mode = FilingMode.select(availability: ModelAvailability.current, suggestionsOn: suggestionsOn)
+        switch saved.when {
+        case .notSure: break
+        case .year(let year): (whenMode, selectedWhenValue, whenLocked) = (.year, year, true)
+        case .age(let age): (whenMode, selectedWhenValue, whenLocked) = (.age, age, true)
+        }
+        showMoreDetails = !saved.typedPeople.isEmpty || saved.typedPlace != nil
+        draft = saved
+    }
+
     private func skipSuggestions() {
         suggestionTask?.cancel()
         suggestionTask = nil
@@ -688,6 +747,7 @@ struct ConfirmView: View {
         if let id = answeredPeriodID, periods.contains(where: { $0.id == id }) {
             built.pick(.existing(id))
         }
+        untouched = built
         draft = built
     }
 

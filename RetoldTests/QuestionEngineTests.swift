@@ -547,7 +547,7 @@ extension QuestionEngineTests {
         let state = PersonState(spans: [aunt], episodeCount: 2, asks: [])
         XCTAssertEqual(
             QuestionEngine.queue(for: state).map(\.question.templateID),
-            ["who.person", "people.describe", "people.talk", "people.together"]
+            ["who.person", "people.describe", "people.talk", "people.together", "people.met"]
         )
         XCTAssertEqual(
             QuestionEngine.next(for: state, recentChannels: [.people])?.question.templateID,
@@ -566,10 +566,10 @@ extension QuestionEngineTests {
         let state = PeriodState(episodeCount: 1, asks: [])
         XCTAssertEqual(
             QuestionEngine.queue(for: state).map(\.question.templateID),
-            ["period.else", "period.who", "period.where"]
+            ["period.else", "period.who", "period.where", "period.day", "period.time"]
         )
 
-        // A retired period.else is a negative on (period, ""): it quiets the other two.
+        // A retired period.else is a negative on (period, ""): it quiets the others.
         let retired = PeriodState(episodeCount: 1, asks: [
             askRecord("period.else", .period, status: .retired, lastAskedAt: fixedDate.addingTimeInterval(1)),
         ])
@@ -866,7 +866,7 @@ extension QuestionEngineTests {
                                 titleFill: PeriodTitleFill.fixture("High school"))
         XCTAssertEqual(
             QuestionEngine.queue(for: state).map(\.question.templateID),
-            ["period.else", "period.who", "period.where"]
+            ["period.else", "period.who", "period.where", "period.day", "period.time"]
         )
     }
 
@@ -876,7 +876,7 @@ extension QuestionEngineTests {
         ], titleFill: PeriodTitleFill.fixture("High school"))
         XCTAssertEqual(
             QuestionEngine.queue(for: state).map(\.question.templateID),
-            ["period.else", "period.who", "period.where"]
+            ["period.else", "period.who", "period.where", "period.day", "period.time"]
         )
     }
 

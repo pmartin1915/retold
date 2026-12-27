@@ -96,7 +96,9 @@ final class FlowTests: XCTestCase {
 
         let folded = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Questions (")).firstMatch
-        XCTAssertTrue(folded.waitForExistence(timeout: 10), "No folded Questions row on the story page")
+        // Below the recordings, so on a long story it is built only once scrolled near.
+        for _ in 0..<4 where !(folded.waitForExistence(timeout: 2) && folded.isHittable) { app.swipeUp() }
+        XCTAssertTrue(folded.exists, "No folded Questions row on the story page")
         XCTAssertFalse(app.buttons["Answer now"].exists, "Questions are not folded")
         folded.tap()
         // The list is lazy: opened offer rows below the fold exist only once scrolled into view.
@@ -234,6 +236,97 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "First run did not show Allow microphone")
         settle(1.0)
         attach(app, named: "check-first-run")
+    }
+
+    /// Resume card (comeup 5): the demo's unfiled recording is offered at the top of Home, and its
+    /// button opens the confirm sheet.
+    func testResumeCardOpensConfirm() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldResume"]
+        app.launch()
+        let finish = app.buttons["Finish filing"].firstMatch
+        XCTAssertTrue(finish.waitForExistence(timeout: 10), "Resume card is missing")
+        settle(1.0)
+        attach(app, named: "check-resume-card")
+        finish.tap()
+        XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Finish filing did not open the confirm sheet")
+    }
+
+    /// Coach tour (comeup 5): shown once; Got it dismisses it. `-RetoldTour` (DEBUG) forces it.
+    func testCoachTourShows() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldTour"]
+        app.launch()
+        let gotIt = app.buttons["Got it"].firstMatch
+        XCTAssertTrue(gotIt.waitForExistence(timeout: 10), "Coach tour is missing")
+        settle(1.0)
+        attach(app, named: "check-coach-tour")
+    }
+
+    /// 2026-12-27: Home brings one old recording back; hearing it opens the listening page; putting
+    /// it away removes it for the day.
+    func testReturnCardListensAndGoesAway() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo", "-RetoldReturn"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["What comes to mind?"].waitForExistence(timeout: 10), "Home does not ask")
+        let hear = app.buttons["Hear it again"].firstMatch
+        XCTAssertTrue(hear.waitForExistence(timeout: 5), "Nothing came back on Home")
+        settle(1.0)
+        attach(app, named: "check-return-card")
+        hear.tap()
+        let open = app.buttons["Open the story"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "Hear it again did not open the listening page")
+        // Tapping Hear it again plays at once, and the clock moves.
+        XCTAssertTrue(app.buttons["Pause"].firstMatch.waitForExistence(timeout: 5), "The recording is not playing")
+        let clock = app.staticTexts["listenClock"].firstMatch
+        let moved = expectation(for: NSPredicate(format: "NOT (label BEGINSWITH %@)", "0:00"), evaluatedWith: clock)
+        wait(for: [moved], timeout: 8)
+        attach(app, named: "check-listen")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let away = app.buttons["Not today"].firstMatch
+        XCTAssertTrue(away.waitForExistence(timeout: 5), "Return card has no Not today")
+        away.tap()
+        XCTAssertTrue(hear.waitForNonExistence(timeout: 5), "Not today left the card on Home")
+        // The same recording's row is on screen now, and its button says whether it still plays.
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "The treehouse we built")).firstMatch
+        XCTAssertTrue(row.isHittable, "The recording's row is not on screen")
+        XCTAssertTrue(app.buttons["Play"].firstMatch.exists, "No play buttons on Home")
+        XCTAssertFalse(app.buttons["Pause"].exists, "Still playing after leaving the listening page")
+        attach(app, named: "check-life-line")
+        app.swipeUp()
+        settle(1.0)
+        attach(app, named: "check-life-line-gaps")
+    }
+
+    /// 2026-12-27: pick your own words in a line, get a question about them, and answer it aloud.
+    func testSayMoreAsksAboutPickedWords() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo"]
+        app.launch()
+        guard openStory(in: app) else { return }
+        let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Say more: and the porch door")).firstMatch
+        for _ in 0..<4 where !(more.exists && more.isHittable) { app.swipeUp() }
+        guard more.exists, more.isHittable else {
+            XCTFail("No Say more button on the line")
+            return
+        }
+        more.tap()
+        let word = app.buttons["porch"].firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 5), "The line's words are not shown")
+        word.tap()
+        app.buttons["door"].firstMatch.tap()
+        let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You said \u{201C}porch door")).firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "No question about the picked words")
+        settle(0.5)
+        attach(app, named: "check-say-more")
+        app.buttons["Answer now"].firstMatch.tap()
+        let stop = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "Answer now did not open the recorder")
+        settle(1.0)
+        XCTAssertTrue(stop.isHittable, "The sheet still covers the recorder")
+        attach(app, named: "check-say-more-recorder")
     }
 
     /// Opens the demo story "Summers at the lake house" from Home.

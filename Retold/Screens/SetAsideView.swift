@@ -36,6 +36,7 @@ struct SetAsideView: View {
         }
         .paperPage()
         .navigationTitle(AppCopy.setAsideTitle)
+        .navigationBarTitleDisplayMode(.large)
         .alert(AppCopy.saveFailedTitle, isPresented: $failed) {
             Button(AppCopy.okButton, role: .cancel) {}
         } message: {

@@ -7,6 +7,14 @@ struct EpisodeView: View {
     let episode: Episode
 
     @Environment(AudioPlayback.self) private var playback
+    @State private var thread: Thread?
+
+    /// The line opened in ThreadView.
+    private struct Thread: Identifiable {
+        let transcript: CompletedTranscript
+        let line: Int
+        var id: String { "\(transcript.captureID)|\(line)" }
+    }
 
     var body: some View {
         let facts = EpisodeFacts(episode: episode)
@@ -47,6 +55,7 @@ struct EpisodeView: View {
         .navigationTitle(facts.title ?? AppCopy.untitled)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .sheet(item: $thread) { ThreadView(episode: episode, transcript: $0.transcript, line: $0.line) }
     }
 
     private var sortedCaptures: [Capture] {
@@ -96,6 +105,15 @@ struct EpisodeView: View {
     @ViewBuilder
     private func captureBlock(_ capture: Capture) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
+            // An answer says what it answers, or it reads as a second, unexplained telling.
+            if let id = capture.answersQuestionID, let question = episode.questions.first(where: { $0.id == id }) {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                    Eyebrow(AppCopy.answeredLabel)
+                    Text(QuestionText.display(question))
+                        .font(.subheadline)
+                }
+                .accessibilityElement(children: .combine)
+            }
             Text("\(capture.createdAt.formatted(date: .abbreviated, time: .shortened)) \u{00B7} \(ExportManifest.formatClock(capture.duration))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -121,28 +139,25 @@ struct EpisodeView: View {
         case .segments(let segments):
             // comeup run 3 (C9): each line is tap-to-seek, so its time carries the accent as the cue;
             // the words are primary text in the serif face, leading-aligned under each other.
-            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
-                Button {
-                    playback.play(capture.id, from: segment.start)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.m) {
-                        Text(ExportManifest.formatClock(segment.start))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.tint)
-                        Text(segment.text)
-                            .fontDesign(DesignTokens.wordsFontDesign)
-                            // Color.primary, not .primary: inside a borderless button .primary
-                            // resolves to the button's tint (seen in run 3's first screenshots).
-                            .foregroundStyle(Color.primary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                HStack(alignment: .top, spacing: 0) {
+                    TranscriptLine(
+                        captureID: capture.id, segment: segment,
+                        nextStart: index + 1 < segments.count ? segments[index + 1].start : .infinity
+                    )
+                    if let transcript = capture.completedTranscript {
+                        Button {
+                            thread = Thread(transcript: transcript, line: index)
+                        } label: {
+                            Image(systemName: "plus.bubble")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("\(AppCopy.threadTitle): \(segment.text)")
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
-                .disabled(!playback.canPlay(capture.id))   // comeup 4 (Sol F6): no dead seek when the audio is gone
-                .accessibilityLabel("\(ExportManifest.formatClock(segment.start)), \(segment.text)")
-                .accessibilityHint(AppCopy.seekHint)
             }
         }
     }
@@ -162,6 +177,11 @@ private struct PlayerRow: View {
         let isLoaded = playback.captureID == captureID
         let clock = "\(ExportManifest.formatClock(isLoaded ? playback.currentTime : 0)) / \(ExportManifest.formatClock(duration))"
         VStack(alignment: .leading, spacing: 4) {
+            VoicePrintView(
+                captureID: captureID, lines: 7,
+                progress: isLoaded ? playback.currentTime / max(playback.duration, 1) : 0
+            )
+            .frame(height: 36)
             if dynamicTypeSize.isAccessibilitySize {
                 HStack {
                     PlayPauseButton(captureID: captureID)
@@ -208,5 +228,63 @@ private struct PlayerRow: View {
             .font(.footnote.monospacedDigit())
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
+    }
+}
+
+/// One transcript line: tap to hear from here, and marked while it is the one being heard, so
+/// listening back reads along. Its own view, so the 4 Hz tick redraws lines and not the page.
+private struct TranscriptLine: View {
+    let captureID: UUID
+    let segment: TranscriptSegment
+    let nextStart: TimeInterval
+
+    @Environment(AudioPlayback.self) private var playback
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let isCurrent = playback.captureID == captureID
+            && segment.isBeingHeard(at: playback.currentTime, nextStart: nextStart)
+        Button {
+            playback.play(captureID, from: segment.start)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.m) {
+                Text(ExportManifest.formatClock(segment.start))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.tint)
+                Text(segment.text)
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    // Color.primary, not .primary: inside a borderless button .primary
+                    // resolves to the button's tint (seen in run 3's first screenshots).
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(DesignTokens.Spacing.s)
+            // A wash and an edge bar, so the mark does not rest on colour alone.
+            .background(alignment: .leading) {
+                if isCurrent {
+                    RoundedRectangle(cornerRadius: DesignTokens.Spacing.s)
+                        .fill(TintShapeStyle().opacity(0.12))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(.tint).frame(width: 3).padding(.vertical, DesignTokens.Spacing.s)
+                        }
+                }
+            }
+            .contentShape(Rectangle())
+            .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: isCurrent)
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, -DesignTokens.Spacing.s)
+        .disabled(!playback.canPlay(captureID))   // comeup 4 (Sol F6): no dead seek when the audio is gone
+        .accessibilityLabel("\(ExportManifest.formatClock(segment.start)), \(segment.text)")
+        .accessibilityHint(AppCopy.seekHint)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+extension TranscriptSegment {
+    /// The line stays marked through the pause after it, until the next one starts.
+    func isBeingHeard(at time: TimeInterval, nextStart: TimeInterval) -> Bool {
+        time >= start && time < nextStart
     }
 }

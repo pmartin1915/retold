@@ -6,6 +6,9 @@ import SwiftUI
 struct OfferRow: View {
     let offer: EngineOffer
     let target: OfferTarget
+    /// False where the user chose the question themselves (ThreadView).
+    var canSetAside = true
+    var onSetAside: () -> Void = {}
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AudioPlayback.self) private var playback
@@ -28,7 +31,7 @@ struct OfferRow: View {
                     Text(AppCopy.answerNow).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 // .dontRemember does nothing on broad.open (Question.record), as on the confirm screen.
-                if offer.question.templateID != "broad.open" {
+                if canSetAside, offer.question.templateID != "broad.open" {
                     Button {
                         notThisOne()
                     } label: {
@@ -76,6 +79,7 @@ struct OfferRow: View {
     private func notThisOne() {
         do {
             try QuestionActions.notThisOne(offer, target: target, in: modelContext)
+            onSetAside()
         } catch {
             saveFailed = true
         }

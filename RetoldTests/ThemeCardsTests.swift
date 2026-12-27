@@ -41,36 +41,40 @@ final class ThemeCardsTests: XCTestCase {
         }
     }
 
-    func testCardQueueOffersItsTemplate() {
+    func testCardQueueOffersItsTemplatesInOrder() {
         let card = ThemeCards.all[0]
         let offers = QuestionEngine.queue(for: card, state: ThemeState())
-        XCTAssertEqual(offers.map(\.question.templateID), ["theme.turningPoint"])
+        XCTAssertEqual(offers.map(\.question.templateID), card.templateIDs)
+        XCTAssertEqual(card.templateIDs.first, card.id)
         XCTAssertEqual(offers.first?.channel, .theme)
     }
 
     func testAnsweredAndRetiredThemeQuestionsAreNotReoffered() {
         let card = ThemeCards.all[2] // theme.work
-        XCTAssertTrue(QuestionEngine.queue(
-            for: card, state: ThemeState(asks: [ask("theme.work", status: .answered)])).isEmpty)
-        XCTAssertTrue(QuestionEngine.queue(
-            for: card, state: ThemeState(asks: [ask("theme.work", status: .retired)])).isEmpty)
+        let rest = Array(card.templateIDs.dropFirst())
+        for status in [QuestionStatus.answered, .retired] {
+            let offers = QuestionEngine.queue(for: card, state: ThemeState(asks: [ask("theme.work", status: status)]))
+            XCTAssertEqual(offers.map(\.question.templateID), rest, status.rawValue)
+            let done = card.templateIDs.map { ask($0, status: status) }
+            XCTAssertTrue(QuestionEngine.queue(for: card, state: ThemeState(asks: done)).isEmpty)
+        }
     }
 
-    func testSkippedThemeQuestionKeepsItsID() {
+    func testSkippedThemeQuestionGoesLastAndKeepsItsID() {
         let id = UUID()
         let offers = QuestionEngine.queue(
             for: ThemeCards.all[1], state: ThemeState(asks: [ask("theme.family", status: .skipped, id: id)]))
-        XCTAssertEqual(offers.first?.existingQuestionID, id)
+        XCTAssertEqual(offers.last?.existingQuestionID, id)
     }
 
     func testRetiringOneCardDoesNotQuietAnother() {
         let workCard = ThemeCards.all[2]
         let retiredWork = ThemeState(asks: [ask("theme.work", status: .retired)])
-        XCTAssertTrue(QuestionEngine.queue(for: workCard, state: retiredWork).isEmpty)
+        XCTAssertFalse(QuestionEngine.queue(for: workCard, state: retiredWork).contains { $0.question.templateID == "theme.work" })
 
         // The family card's state does not hold the work ask: its own question is still offered.
         let familyOffers = QuestionEngine.queue(for: ThemeCards.all[1], state: ThemeState())
-        XCTAssertEqual(familyOffers.map(\.question.templateID), ["theme.family"])
+        XCTAssertEqual(familyOffers.map(\.question.templateID), ThemeCards.all[1].templateIDs)
     }
 
     @MainActor

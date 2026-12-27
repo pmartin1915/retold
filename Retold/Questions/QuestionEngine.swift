@@ -109,7 +109,7 @@ extension PersonState {
     }
 
     private static let personTemplateIDs: Set<String> =
-        ["who.person", "people.describe", "people.talk", "people.together"]
+        ["who.person", "people.describe", "people.talk", "people.together", "people.met"]
 }
 
 /// Everything the engine needs to know about one period. `Question.period` has no
@@ -145,8 +145,8 @@ struct EngineOffer: Equatable, Sendable {
 enum QuestionEngine {
     static let episodeTemplateIDs = ["referent.open", "event.else", "event.shape", "event.anyone",
         "sensory.mentioned", "sensory.place", "sensory.everything", "sequence.connect", "sequence.otherTimes"]
-    static let personTemplateIDs = ["who.person", "people.describe", "people.talk", "people.together"]
-    static let periodTemplateIDs = ["period.else", "period.who", "period.where"]
+    static let personTemplateIDs = ["who.person", "people.describe", "people.talk", "people.together", "people.met"]
+    static let periodTemplateIDs = ["period.else", "period.who", "period.where", "period.day", "period.time"]
 
     static var episodeTemplates: [QuestionTemplate] {
         episodeTemplateIDs.compactMap { QuestionDeck.template(id: $0) }
@@ -300,10 +300,12 @@ enum QuestionEngine {
     // MARK: - Theme card queue
 
     /// The card's templates through the shared loop, slot nil, sorted (skipped, ti). No gate: a
-    /// theme card is a way in for any user, including one with an empty library.
+    /// theme card is a way in for any user, including one with an empty library. "Not this one" sets
+    /// aside that question only: the card's others are different questions, not paraphrases of it,
+    /// which is what the shared negatives rule exists to stop.
     static func queue(for card: ThemeCard, state: ThemeState) -> [EngineOffer] {
         let templates = card.templateIDs.compactMap { QuestionDeck.template(id: $0) }
-        return queue(templates: templates, slot: nil, asks: state.asks)
+        return queue(templates: templates, slot: nil, asks: state.asks, negativeQuietsCue: false)
     }
 
     static func next(for card: ThemeCard, state: ThemeState, recentChannels: [QuestionChannel]) -> EngineOffer? {
@@ -316,10 +318,11 @@ enum QuestionEngine {
     private static func queue(
         templates: [QuestionTemplate],
         slot: VerifiedSpan?,
-        asks: [AskRecord]
+        asks: [AskRecord],
+        negativeQuietsCue: Bool = true
     ) -> [EngineOffer] {
         let slotKey = slot.map { SpanVerifier.phraseKey($0.text) } ?? ""
-        let negatives = asks.filter {
+        let negatives = !negativeQuietsCue ? [] : asks.filter {
             $0.status == .retired && !excludedTemplateIDs.contains($0.templateID)
         }
         var candidates: [(skipped: Bool, ti: Int, offer: EngineOffer)] = []

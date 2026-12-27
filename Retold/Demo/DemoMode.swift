@@ -1,4 +1,5 @@
 #if DEBUG
+import AVFoundation
 import Foundation
 import SwiftData
 
@@ -57,6 +58,38 @@ enum DemoMode {
             },
             counter: WordTokenCounter()
         )
+    }
+
+    /// `-RetoldReturn`: the demo's recordings are quiet tones that really play, so the listening page
+    /// and the voice prints are checked on audio. Without it they stay undecodable (see makeCapture).
+    static var hasRealAudio: Bool { ProcessInfo.processInfo.arguments.contains("-RetoldReturn") }
+
+    /// A soft tone that rises and falls like phrases of speech.
+    private static func writeTone(seconds: TimeInterval, to url: URL) throws {
+        let rate = 16_000.0
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: rate, AVNumberOfChannelsKey: 1,
+        ])
+        let frames = AVAudioFrameCount(seconds * rate)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames),
+              let samples = buffer.floatChannelData?[0] else { return }
+        buffer.frameLength = frames
+        for frame in 0..<Int(frames) {
+            let time = Double(frame) / rate
+            let swell = abs(sin(time * 0.9)) * (0.6 + 0.4 * sin(time * 2.3))
+            samples[frame] = Float(sin(time * 2 * .pi * 180) * swell * 0.08)
+        }
+        try file.write(from: buffer)
+    }
+
+    /// A made-up print for the demo's placeholder recordings, steady for each recording.
+    static func voicePrint(for captureID: UUID) -> [Double] {
+        let bytes = withUnsafeBytes(of: captureID.uuid) { Array($0) }
+        let a = Double(bytes[0]) / 40, b = Double(bytes[1]) / 40
+        return (0..<VoicePrint.count).map { index in
+            let x = Double(index)
+            return max(0.06, min(1, 0.5 + 0.3 * sin(x / 3.1 + a) + 0.25 * sin(x / 1.7 + b)))
+        }
     }
 
     // MARK: - Seed
@@ -170,7 +203,11 @@ enum DemoMode {
         }
         let capture = Capture(audioFileName: "", duration: clock.rounded(), createdAt: createdAt)
         capture.audioFileName = CaptureFiles.audioFileName(for: capture.id)
-        try Data([0x00, 0x01, 0x02, 0x03]).write(to: files.audioURL(for: capture.id))
+        if hasRealAudio {
+            try writeTone(seconds: capture.duration, to: files.audioURL(for: capture.id))
+        } else {
+            try Data([0x00, 0x01, 0x02, 0x03]).write(to: files.audioURL(for: capture.id))
+        }
         try capture.completeTranscript(segments)
         return capture
     }

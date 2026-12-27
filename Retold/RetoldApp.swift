@@ -122,6 +122,7 @@ private struct RootView: View {
     let services: LiveCapture.LiveCaptureServices
     @Environment(\.scenePhase) private var scenePhase
     @State private var autoPresentID: UUID?
+    @State private var drafts: [UUID: ConfirmDraft] = [:]
     @State private var playback: AudioPlayback
 
     private var coordinator: CaptureCoordinator { services.coordinator }
@@ -172,7 +173,7 @@ private struct RootView: View {
                     RecorderView(coordinator: coordinator)
                         .transition(.opacity)
                 case .idle, .blocked, .aborting:
-                    HomeView(coordinator: coordinator, autoPresentID: $autoPresentID)
+                    HomeView(coordinator: coordinator, autoPresentID: $autoPresentID, drafts: $drafts)
                         .transition(.opacity)
                 }
             }
