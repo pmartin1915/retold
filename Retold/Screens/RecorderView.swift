@@ -74,6 +74,14 @@ struct RecorderView: View {
             // comeup run 3 (F2, Perry's pick; StoryCue's recording pill): the state in words on a
             // fill that says "recording" at a glance, then the clock as the headline.
             statusCapsule
+            // comeup run 5 (Perry's pick, BoardBound SaveStatusPill): audio and journal are written to
+            // disk as you record, so the screen says so while that is true.
+            if isRecording || isInterrupted {
+                Label(AppCopy.keptOnPhoneLabel, systemImage: "checkmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
             TimelineView(.periodic(from: tickAnchor, by: 1)) { context in
                 Text(elapsed(at: context.date))
                     .font(.largeTitle.monospacedDigit().weight(.semibold))
