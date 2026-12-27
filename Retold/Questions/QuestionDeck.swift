@@ -154,6 +154,10 @@ enum QuestionDeck {
         QuestionTemplate(
             id: "theme.close.together", cue: .period,
             pattern: "Is there anything you and someone close to you did together?"),
+        // "Say more" only (ThreadQuestion): asks about words the user picked. The engine never offers it.
+        QuestionTemplate(
+            id: "thread.open", cue: .event,
+            pattern: "You said \u{201C}{slot}\u{201D}. What else comes to mind?"),
     ]
 
     /// The template with `id`, or nil when no deck template carries it.

@@ -10,8 +10,8 @@ final class ThreadQuestionTests: XCTestCase {
 
     func testTheQuestionQuotesThePickedWords() throws {
         let offer = try XCTUnwrap(ThreadQuestion.offer(phrase: "porch door", line: 1, in: transcript, asks: []))
-        XCTAssertEqual(offer.question.templateID, "referent.open")
-        XCTAssertTrue(offer.question.text.contains("porch door"))
+        XCTAssertEqual(offer.question.templateID, "thread.open")
+        XCTAssertEqual(offer.question.text, "You said \u{201C}porch door\u{201D}. What else comes to mind?")
         let span = try XCTUnwrap(offer.question.slots.first)
         XCTAssertEqual(span.captureID, transcript.captureID)
         XCTAssertEqual(span.start, 4)
@@ -26,7 +26,7 @@ final class ThreadQuestionTests: XCTestCase {
 
     func testPickingTheSameWordsAgainReusesTheQuestion() throws {
         let id = UUID()
-        let ask = AskRecord(questionID: id, templateID: "referent.open", cue: .event,
+        let ask = AskRecord(questionID: id, templateID: "thread.open", cue: .event,
                             slotKey: SpanVerifier.phraseKey("porch door"), status: .answered, lastAskedAt: nil)
         let offer = try XCTUnwrap(ThreadQuestion.offer(phrase: "porch door", line: 1, in: transcript, asks: [ask]))
         XCTAssertEqual(offer.existingQuestionID, id)

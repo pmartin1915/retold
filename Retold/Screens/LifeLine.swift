@@ -14,6 +14,8 @@ struct LifeRail: View {
     var knot: Stretch?
 
     static let width: CGFloat = 16
+    /// How far the line reaches past its row, so neighbouring rows show no break.
+    static let overlap: CGFloat = 2
     @ScaledMetric(relativeTo: .title3) private var knotY: CGFloat = 24
 
     var body: some View {
@@ -29,6 +31,7 @@ struct LifeRail: View {
                 context.stroke(path, with: .color(color(stretch)),
                                style: StrokeStyle(lineWidth: 2, dash: stretch == .open ? [4, 5] : []))
             }
+            let knotY = self.knotY + Self.overlap
             line(from: 0, to: knotY - gap, above)
             line(from: knotY + gap, to: size.height, below)
             if let knot {
@@ -53,7 +56,7 @@ extension View {
         self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, LifeRail.width + DesignTokens.Spacing.m)
-            .background(alignment: .leading) { rail }
+            .background(alignment: .leading) { rail.padding(.vertical, -LifeRail.overlap) }
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

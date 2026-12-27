@@ -405,7 +405,7 @@ enum QuestionEngine {
     /// would be paraphrases): an existing ask under either id wins (R2's filed
     /// referent.open question is reused, never orphaned); otherwise sensory.mentioned
     /// when the span itself mentions a channel, else referent.open.
-    static func referentTemplateID(for span: VerifiedSpan, asks: [AskRecord]) -> String {
+    private static func referentTemplateID(for span: VerifiedSpan, asks: [AskRecord]) -> String {
         let key = SpanVerifier.phraseKey(span.text)
         let askedIDs = Set(asks.filter {
             ($0.templateID == "referent.open" || $0.templateID == "sensory.mentioned")

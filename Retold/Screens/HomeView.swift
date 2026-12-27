@@ -173,6 +173,10 @@ struct HomeView: View {
             .navigationDestination(item: $listening) { capture in
                 if let episode = capture.episode { ListenView(episode: episode, capture: capture) }
             }
+            // Leaving the listening page ends the listening; opening the story from it does not.
+            .onChange(of: listening) { _, now in
+                if now == nil { playback.pause() }
+            }
             .navigationTitle(AppCopy.homeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

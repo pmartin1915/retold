@@ -17,6 +17,7 @@ struct PeopleView: View {
         }
         .paperPage()
         .navigationTitle(AppCopy.peopleHeader)
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 
@@ -59,5 +60,6 @@ struct PersonView: View {
         }
         .paperPage()
         .navigationTitle(person.name)
+        .navigationBarTitleDisplayMode(.large)
     }
 }

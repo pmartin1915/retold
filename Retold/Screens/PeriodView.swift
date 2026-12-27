@@ -27,5 +27,6 @@ struct PeriodView: View {
         }
         .paperPage()
         .navigationTitle(period.title)
+        .navigationBarTitleDisplayMode(.large)
     }
 }

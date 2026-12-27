@@ -17,6 +17,7 @@ struct PlacesView: View {
         }
         .paperPage()
         .navigationTitle(AppCopy.placesTitle)
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 
@@ -40,5 +41,6 @@ struct PlaceView: View {
         }
         .paperPage()
         .navigationTitle(place.name)
+        .navigationBarTitleDisplayMode(.large)
     }
 }

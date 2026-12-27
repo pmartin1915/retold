@@ -38,7 +38,7 @@ final class QuestionDeckTests: XCTestCase {
     }
 
     func testDeckCountIsPinned() {
-        XCTAssertEqual(QuestionDeck.all.count, 38)
+        XCTAssertEqual(QuestionDeck.all.count, 39)
     }
 
     func testEveryCueKindIsRepresented() {

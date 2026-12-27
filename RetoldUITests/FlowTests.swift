@@ -288,6 +288,12 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(away.waitForExistence(timeout: 5), "Return card has no Not today")
         away.tap()
         XCTAssertTrue(hear.waitForNonExistence(timeout: 5), "Not today left the card on Home")
+        // The same recording's row is on screen now, and its button says whether it still plays.
+        let row = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "The treehouse we built")).firstMatch
+        XCTAssertTrue(row.isHittable, "The recording's row is not on screen")
+        XCTAssertTrue(app.buttons["Play"].firstMatch.exists, "No play buttons on Home")
+        XCTAssertFalse(app.buttons["Pause"].exists, "Still playing after leaving the listening page")
         attach(app, named: "check-life-line")
         app.swipeUp()
         settle(1.0)
@@ -311,7 +317,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(word.waitForExistence(timeout: 5), "The line's words are not shown")
         word.tap()
         app.buttons["door"].firstMatch.tap()
-        let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "mentioned porch door")).firstMatch
+        let question = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "You said \u{201C}porch door")).firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 5), "No question about the picked words")
         settle(0.5)
         attach(app, named: "check-say-more")

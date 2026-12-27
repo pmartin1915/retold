@@ -41,5 +41,6 @@ struct ThemesView: View {
         }
         .paperPage()
         .navigationTitle(AppCopy.themesTitle)
+        .navigationBarTitleDisplayMode(.large)
     }
 }

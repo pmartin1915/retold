@@ -13,7 +13,7 @@ final class QuestionChannelTests: XCTestCase {
             ("who.person", .people), ("period.who", .people), ("event.anyone", .people),
             ("people.describe", .people), ("people.talk", .people), ("people.together", .people),
             ("sensory.place", .sensory), ("sensory.everything", .sensory), ("sensory.mentioned", .sensory),
-            ("referent.open", .referent),
+            ("referent.open", .referent), ("thread.open", .referent),
             ("sequence.connect", .sequence), ("sequence.otherTimes", .sequence),
             ("theme.turningPoint", .theme), ("theme.family", .theme), ("theme.work", .theme),
             ("theme.body", .theme), ("theme.close", .theme),

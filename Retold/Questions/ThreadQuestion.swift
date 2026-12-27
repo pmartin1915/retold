@@ -12,12 +12,11 @@ enum ThreadQuestion {
         guard transcript.segments.indices.contains(line),
               let span = SpanVerifier.verify(phrase, in: transcript.window(line..<(line + 1)))
         else { return nil }
-        let templateID = QuestionEngine.referentTemplateID(for: span, asks: asks)
-        guard let template = QuestionDeck.template(id: templateID),
+        guard let template = QuestionDeck.template(id: "thread.open"),
               let question = try? TemplateAssembler.assemble(template, slots: [span])
         else { return nil }
         let key = SpanVerifier.phraseKey(span.text)
-        let existing = asks.first { $0.templateID == templateID && $0.slotKey == key }
+        let existing = asks.first { $0.templateID == template.id && $0.slotKey == key }
         return EngineOffer(question: question, existingQuestionID: existing?.questionID)
     }
 }
