@@ -121,28 +121,11 @@ struct EpisodeView: View {
         case .segments(let segments):
             // comeup run 3 (C9): each line is tap-to-seek, so its time carries the accent as the cue;
             // the words are primary text in the serif face, leading-aligned under each other.
-            ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
-                Button {
-                    playback.play(capture.id, from: segment.start)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.m) {
-                        Text(ExportManifest.formatClock(segment.start))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.tint)
-                        Text(segment.text)
-                            .fontDesign(DesignTokens.wordsFontDesign)
-                            // Color.primary, not .primary: inside a borderless button .primary
-                            // resolves to the button's tint (seen in run 3's first screenshots).
-                            .foregroundStyle(Color.primary)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .disabled(!playback.canPlay(capture.id))   // comeup 4 (Sol F6): no dead seek when the audio is gone
-                .accessibilityLabel("\(ExportManifest.formatClock(segment.start)), \(segment.text)")
-                .accessibilityHint(AppCopy.seekHint)
+            ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+                TranscriptLine(
+                    captureID: capture.id, segment: segment,
+                    nextStart: index + 1 < segments.count ? segments[index + 1].start : .infinity
+                )
             }
         }
     }
@@ -208,5 +191,63 @@ private struct PlayerRow: View {
             .font(.footnote.monospacedDigit())
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
+    }
+}
+
+/// One transcript line: tap to hear from here, and marked while it is the one being heard, so
+/// listening back reads along. Its own view, so the 4 Hz tick redraws lines and not the page.
+private struct TranscriptLine: View {
+    let captureID: UUID
+    let segment: TranscriptSegment
+    let nextStart: TimeInterval
+
+    @Environment(AudioPlayback.self) private var playback
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let isCurrent = playback.captureID == captureID
+            && segment.isBeingHeard(at: playback.currentTime, nextStart: nextStart)
+        Button {
+            playback.play(captureID, from: segment.start)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.m) {
+                Text(ExportManifest.formatClock(segment.start))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.tint)
+                Text(segment.text)
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    // Color.primary, not .primary: inside a borderless button .primary
+                    // resolves to the button's tint (seen in run 3's first screenshots).
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(DesignTokens.Spacing.s)
+            // A wash and an edge bar, so the mark does not rest on colour alone.
+            .background(alignment: .leading) {
+                if isCurrent {
+                    RoundedRectangle(cornerRadius: DesignTokens.Spacing.s)
+                        .fill(TintShapeStyle().opacity(0.12))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(.tint).frame(width: 3).padding(.vertical, DesignTokens.Spacing.s)
+                        }
+                }
+            }
+            .contentShape(Rectangle())
+            .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: isCurrent)
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, -DesignTokens.Spacing.s)
+        .disabled(!playback.canPlay(captureID))   // comeup 4 (Sol F6): no dead seek when the audio is gone
+        .accessibilityLabel("\(ExportManifest.formatClock(segment.start)), \(segment.text)")
+        .accessibilityHint(AppCopy.seekHint)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+}
+
+extension TranscriptSegment {
+    /// The line stays marked through the pause after it, until the next one starts.
+    func isBeingHeard(at time: TimeInterval, nextStart: TimeInterval) -> Bool {
+        time >= start && time < nextStart
     }
 }

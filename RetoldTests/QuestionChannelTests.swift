@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class QuestionChannelTests: XCTestCase {
     func testEveryDeckIDMapsToItsChannel() {
-        // Literal 25-row table (docs/R4-ENGINE-SPEC.md section 3).
+        // Literal table (docs/R4-ENGINE-SPEC.md section 3).
         let table: [(id: String, channel: QuestionChannel)] = [
             ("broad.open", .open), ("period.else", .open), ("period.slot", .open), ("event.else", .open),
             ("when.open", .time), ("when.cue", .time), ("event.shape", .time),
@@ -17,8 +17,21 @@ final class QuestionChannelTests: XCTestCase {
             ("sequence.connect", .sequence), ("sequence.otherTimes", .sequence),
             ("theme.turningPoint", .theme), ("theme.family", .theme), ("theme.work", .theme),
             ("theme.body", .theme), ("theme.close", .theme),
+            ("period.day", .open),
+            ("period.time", .open),
+            ("people.met", .people),
+            ("theme.turningPoint.decided", .theme),
+            ("theme.turningPoint.unplanned", .theme),
+            ("theme.family.saying", .theme),
+            ("theme.family.handedDown", .theme),
+            ("theme.work.who", .theme),
+            ("theme.work.learned", .theme),
+            ("theme.body.moving", .theme),
+            ("theme.body.care", .theme),
+            ("theme.close.met", .theme),
+            ("theme.close.together", .theme),
         ]
-        XCTAssertEqual(table.count, 25)
+        XCTAssertEqual(table.count, QuestionDeck.all.count)
         for row in table {
             XCTAssertEqual(
                 QuestionChannel.of(templateID: row.id, cue: .event),
@@ -51,10 +64,10 @@ final class QuestionChannelTests: XCTestCase {
             "sequence.connect", "sequence.otherTimes",
         ])
         XCTAssertEqual(QuestionEngine.personTemplates.map(\.id), [
-            "who.person", "people.describe", "people.talk", "people.together",
+            "who.person", "people.describe", "people.talk", "people.together", "people.met",
         ])
         XCTAssertEqual(QuestionEngine.periodTemplates.map(\.id), [
-            "period.else", "period.who", "period.where",
+            "period.else", "period.who", "period.where", "period.day", "period.time",
         ])
     }
 }

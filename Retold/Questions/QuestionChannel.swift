@@ -5,7 +5,7 @@ import Foundation
 enum QuestionChannel: String, CaseIterable, Sendable {
     case open, time, place, people, sensory, referent, sequence, theme
 
-    /// The fixed lookup for the 25 deck template ids.
+    /// The fixed lookup for the deck template ids.
     private static let table: [String: QuestionChannel] = [
         "broad.open": .open, "period.else": .open, "period.slot": .open, "event.else": .open,
         "when.open": .time, "when.cue": .time, "event.shape": .time,
@@ -17,6 +17,19 @@ enum QuestionChannel: String, CaseIterable, Sendable {
         "sequence.connect": .sequence, "sequence.otherTimes": .sequence,
         "theme.turningPoint": .theme, "theme.family": .theme, "theme.work": .theme,
         "theme.body": .theme, "theme.close": .theme,
+        "period.day": .open,
+        "period.time": .open,
+        "people.met": .people,
+        "theme.turningPoint.decided": .theme,
+        "theme.turningPoint.unplanned": .theme,
+        "theme.family.saying": .theme,
+        "theme.family.handedDown": .theme,
+        "theme.work.who": .theme,
+        "theme.work.learned": .theme,
+        "theme.body.moving": .theme,
+        "theme.body.care": .theme,
+        "theme.close.met": .theme,
+        "theme.close.together": .theme,
     ]
 
     /// The channel a question is on. An id outside the fixed table falls back by cue.

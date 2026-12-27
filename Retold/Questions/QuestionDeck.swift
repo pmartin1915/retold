@@ -50,7 +50,7 @@ enum FilingTemplates {
     static let all: [QuestionTemplate] = [broad, when, whenWithCue, who, sensoryPlace, referent]
 }
 
-/// The seeded question deck (PLAN section 8): the six filing follow-ups first, then the 19
+/// The seeded question deck (PLAN section 8): the six filing follow-ups first, then the
 /// authored templates below, in this order. Every pattern must pass LeadingQuestionLint and
 /// WellnessLint; a pattern that fails either lint is a spec conflict, not something to patch.
 /// The theme ids follow Guided Autobiography's themes (PLAN section 8: themes usable, text not).
@@ -113,6 +113,47 @@ enum QuestionDeck {
         QuestionTemplate(
             id: "theme.close", cue: .period,
             pattern: "Who comes to mind when you think of someone you've been close to?"),
+        // 2026-12-27: PLAN section 8 asks for about ten questions a theme; a card with one went
+        // quiet after a single answer. New entries go at the end, so no earlier id moves.
+        QuestionTemplate(
+            id: "period.day", cue: .period,
+            pattern: "What do you remember of an ordinary day back then?"),
+        QuestionTemplate(
+            id: "period.time", cue: .period,
+            pattern: "Is there anything you spent a lot of your time on back then?"),
+        QuestionTemplate(
+            id: "people.met", cue: .people,
+            pattern: "How did you come to know {slot}?"),
+        QuestionTemplate(
+            id: "theme.turningPoint.decided", cue: .period,
+            pattern: "Is there anything you decided that you've thought about since?"),
+        QuestionTemplate(
+            id: "theme.turningPoint.unplanned", cue: .period,
+            pattern: "Has anything come along that you hadn't planned for?"),
+        QuestionTemplate(
+            id: "theme.family.saying", cue: .period,
+            pattern: "Is there anything someone in your family used to say?"),
+        QuestionTemplate(
+            id: "theme.family.handedDown", cue: .period,
+            pattern: "Is there anything that was handed down to you?"),
+        QuestionTemplate(
+            id: "theme.work.who", cue: .period,
+            pattern: "Who do you think of when you think of work?"),
+        QuestionTemplate(
+            id: "theme.work.learned", cue: .period,
+            pattern: "Is there anything you learned to do at work?"),
+        QuestionTemplate(
+            id: "theme.body.moving", cue: .period,
+            pattern: "Is there anything you did that kept you moving \u{2014} a sport, a dance, something else?"),
+        QuestionTemplate(
+            id: "theme.body.care", cue: .period,
+            pattern: "Is there anyone you think of as having taken care of you?"),
+        QuestionTemplate(
+            id: "theme.close.met", cue: .period,
+            pattern: "What do you remember of meeting someone who matters to you?"),
+        QuestionTemplate(
+            id: "theme.close.together", cue: .period,
+            pattern: "Is there anything you and someone close to you did together?"),
     ]
 
     /// The template with `id`, or nil when no deck template carries it.

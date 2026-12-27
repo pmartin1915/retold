@@ -4,6 +4,9 @@ import SwiftUI
 struct HomeView: View {
     let coordinator: CaptureCoordinator
     @Binding var autoPresentID: UUID?
+    /// Filing sheets closed before File it, kept until the app quits so a swipe loses nothing. Held
+    /// by RootView: Home is rebuilt after every recording.
+    @Binding var drafts: [UUID: ConfirmDraft]
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
@@ -20,6 +23,8 @@ struct HomeView: View {
     @State private var selectedAnsweredPeriodID: UUID?
     @State private var showingSettings = false
     @State private var outcomes: [UUID: FilingOutcome] = [:]
+    /// Set by the filing sheet's Delete; carried out once the sheet has closed.
+    @State private var deleteAfterSheetID: UUID?
     // The id, never a Capture: reading a property of a deleted SwiftData model can trap.
     @State private var pendingDeleteID: UUID?
     @State private var deleteFailed = false
@@ -140,7 +145,7 @@ struct HomeView: View {
         .sheet(isPresented: $showingSettings) {
             SettingsView(files: coordinator.files)
         }
-        .sheet(item: $selectedCapture, onDismiss: showPendingFiled) { capture in
+        .sheet(item: $selectedCapture, onDismiss: sheetClosed) { capture in
             ConfirmView(
                 capture: capture,
                 row: ConfirmDraft.unfiledRow(
@@ -148,12 +153,18 @@ struct HomeView: View {
                     transcript: capture.completedTranscript
                 ),
                 cachedOutcome: outcomes[capture.id],
-                answeredPeriodID: selectedAnsweredPeriodID
+                answeredPeriodID: selectedAnsweredPeriodID,
+                savedDraft: drafts[capture.id]
             ) { outcome in
                 outcomes[capture.id] = outcome
             } onFiled: { title in
                 // comeup run 3 (C7): the pill and its haptic wait for the sheet to close.
                 pendingFiledTitle = title
+                drafts[capture.id] = nil
+            } onDraft: { draft in
+                drafts[capture.id] = draft
+            } onDelete: {
+                deleteAfterSheetID = capture.id
             }
         }
         .overlay(alignment: .top) {
@@ -196,7 +207,7 @@ struct HomeView: View {
         )) {
             Button(AppCopy.okButton, role: .cancel) {}
         } message: {
-            Text(AppCopy.startFailedMessage + (coordinator.startFailure ?? ""))
+            Text(StartFailure.message(for: coordinator.startFailure ?? ""))
         }
         .alert(AppCopy.betterTranscriptsTitle, isPresented: $showingWhisperOffer) {
             Button(AppCopy.downloadOnWiFi) { WhisperModelManager.shared.requestDownload() }
@@ -298,6 +309,14 @@ struct HomeView: View {
         .paperCard()
     }
 
+    private func sheetClosed() {
+        if let id = deleteAfterSheetID {
+            deleteAfterSheetID = nil
+            deleteCapture(id)
+        }
+        showPendingFiled()
+    }
+
     private func showPendingFiled() {
         guard let title = pendingFiledTitle else { return }
         pendingFiledTitle = nil
@@ -384,6 +403,7 @@ struct HomeView: View {
                 in: modelContext.container
             )
             outcomes[id] = nil
+            drafts[id] = nil
         } catch CaptureDeleteError.filed {
             // Attached since the swipe: the row has already left Unfiled.
         } catch {

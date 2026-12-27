@@ -235,6 +235,8 @@ enum AppCopy {
     static let startFailedTitle = "Recording could not start"
     /// Alert message prefix; the technical detail follows it.
     static let startFailedMessage = "Nothing was recorded. Close Retold and try again. Details: "
+    /// Alert message when a call or another app holds the microphone.
+    static let micBusy = "A call or another app is using the microphone. Try again when it\u{2019}s finished."
     /// R7b: heading for the open questions on a page.
     static let questionsHeader = "Questions"
     /// R7b: action for answering a question by recording.
@@ -379,6 +381,7 @@ enum AppCopy {
         themesTitle,
         startFailedTitle,
         startFailedMessage,
+        micBusy,
         setAsideTitle,
         setAsideEmptyTitle,
         setAsideEmptyMessage,
