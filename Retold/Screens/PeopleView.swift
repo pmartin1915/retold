@@ -37,6 +37,22 @@ struct PersonView: View {
                             EpisodeRow(episode: episode)
                         }
                     }
+                    let lines = SpokenLines.naming(person.name, in: person.episodes)
+                    if !lines.isEmpty {
+                        EyebrowSection(AppCopy.inYourWords) {
+                            ForEach(lines) { line in
+                                NavigationLink(destination: EpisodeView(episode: line.episode)) {
+                                    VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                                        Text("\u{201C}\(line.text)\u{201D}")
+                                            .fontDesign(DesignTokens.wordsFontDesign)
+                                        Text(EpisodeFacts(episode: line.episode).title ?? AppCopy.untitled)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     OfferSection(offers: offers, target: .person(person), folded: !person.episodes.isEmpty)
                 }
             }

@@ -29,6 +29,11 @@ struct HomeView: View {
     @State private var pendingDeleteID: UUID?
     @State private var deleteFailed = false
     @State private var micBlocked = false
+    @State private var isSetUp = false
+    /// Today's old recording or question, if any.
+    @State private var returning: ReturnCandidate?
+    @State private var demoReturnMemory = ReturnMemory()
+    @State private var listening: Capture?
     /// comeup run 2, V2: the title just filed, shown briefly as a pill (BoardBound EarnToast.tsx).
     @State private var filedTitle: String?
     /// The title just filed, held until the confirm sheet has closed (comeup run 3, C7).
@@ -48,10 +53,20 @@ struct HomeView: View {
     }
 
     var body: some View {
+        let sections = self.sections
         let periodsByID = Dictionary(periods.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let episodesByID = Dictionary(episodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         NavigationStack {
             List {
+                // 2026-12-27 (Perry's pick): Home opens by asking, not by listing.
+                Section {
+                    Text(AppCopy.homeGreeting)
+                        .font(.largeTitle.bold())
+                        .fontDesign(DesignTokens.wordsFontDesign)
+                        .accessibilityAddTraits(.isHeader)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
                 // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable recording,
                 // one tap from the confirm sheet, above the full Unfiled list.
                 if showResume, let resumable = unfiledCaptures.first(where: isFileable) {
@@ -64,6 +79,13 @@ struct HomeView: View {
                 if showTour {
                     Section {
                         tourCard
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                }
+                if let returning {
+                    Section {
+                        returnCard(returning, periodsByID: periodsByID, episodesByID: episodesByID)
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets())
                     }
@@ -90,21 +112,36 @@ struct HomeView: View {
                         }
                     }
                 }
-                // comeup run 3 (C2): keyed by period, so a filed story moves its row, not every section.
-                ForEach(sections, id: \.period?.id) { section in
-                    Section {
+                // One life, one line (2026-12-27, Perry's pick). Still keyed by period (comeup run 3,
+                // C2), so a filed story moves its row, not every section.
+                Section {
+                    ForEach(Array(sections.enumerated()), id: \.element.period?.id) { index, section in
+                        let stretch: LifeRail.Stretch = section.episodeIDs.isEmpty ? .open : .told
+                        let isLast = index == sections.count - 1
                         if let ref = section.period {
                             if let period = periodsByID[ref.id] {
                                 NavigationLink(destination: PeriodView(period: period)) {
-                                    periodHeader(ref.title, count: section.episodeIDs.count)
+                                    periodHeader(ref.title, isEmpty: section.episodeIDs.isEmpty)
                                 }
+                                .onLifeLine(LifeRail(
+                                    above: index == 0 ? nil : railStretch(sections[index - 1]),
+                                    below: isLast && section.episodeIDs.isEmpty ? nil : stretch,
+                                    knot: stretch))
                             }
                         } else {
-                            periodHeader(AppCopy.noPeriod, count: section.episodeIDs.count)
+                            // Stories in no period are not on the line.
+                            periodHeader(AppCopy.noPeriod, isEmpty: false)
+                                .onLifeLine(LifeRail())
                         }
                         ForEach(section.episodeIDs, id: \.self) { id in
                             if let episode = episodesByID[id] {
                                 EpisodeRow(episode: episode)
+                                    .padding(DesignTokens.Spacing.m)
+                                    .paperCard()
+                                    .padding(.bottom, DesignTokens.Spacing.s)
+                                    .onLifeLine(LifeRail(
+                                        above: section.period == nil ? nil : .told,
+                                        below: section.period == nil ? nil : .told))
                             }
                         }
                     }
@@ -130,7 +167,14 @@ struct HomeView: View {
                 .primaryAction()
             }
             .paperPage()
+            // Also on the way back from a page, where a question may have been answered or set aside.
+            // The first time, the outer onAppear does it, after seeding and attaching.
+            .onAppear { if isSetUp { refreshReturn() } }
+            .navigationDestination(item: $listening) { capture in
+                if let episode = capture.episode { ListenView(episode: episode, capture: capture) }
+            }
             .navigationTitle(AppCopy.homeTitle)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -237,19 +281,93 @@ struct HomeView: View {
             handleAutoPresent()
             if !(unfiledCaptures.isEmpty && episodes.isEmpty) { tourDone = true }
             considerWhisperOffer()
+            isSetUp = true
+            refreshReturn()
         }
         .onChange(of: autoPresentID) { _, _ in
             handleAutoPresent()
         }
         .onChange(of: coordinator.lastImport) { _, _ in
             _ = try? AnswerAttacher.attachPending(in: modelContext)
+            refreshReturn()
         }
         // The file pass completes audio-only captures without setting lastImport.
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 _ = try? AnswerAttacher.attachPending(in: modelContext)
+                refreshReturn()   // the day may have changed while Retold was in the background
             }
         }
+    }
+
+    private func railStretch(_ section: TimelineSection) -> LifeRail.Stretch {
+        section.episodeIDs.isEmpty ? .open : .told
+    }
+
+    // MARK: - What comes back today
+
+    private func returnCard(
+        _ candidate: ReturnCandidate, periodsByID: [UUID: Period], episodesByID: [UUID: Episode]
+    ) -> some View {
+        var episode: Episode?
+        var period: Period?
+        switch candidate.subject {
+        case .revisit(_, let id), .episodeQuestion(_, let id): episode = episodesByID[id]
+        case .periodQuestion(_, let id): period = periodsByID[id]
+        }
+        return ReturnCard(candidate: candidate, episode: episode, period: period) { capture in
+            playback.stop(deactivateSession: false)
+            listening = capture
+        } notToday: {
+            putReturnAway()
+        } setAside: {
+            putReturnAway()
+        }
+    }
+
+    private func refreshReturn() {
+        #if DEBUG
+        // The card repeats a story's title, which other flow checks tap, so the demo asks for it.
+        if DemoMode.isActive, !ProcessInfo.processInfo.arguments.contains("-RetoldReturn") { return }
+        #endif
+        // Without the question history an answered question could be asked again: offer nothing.
+        guard let questions = try? modelContext.fetch(FetchDescriptor<Question>()) else {
+            returning = nil
+            return
+        }
+        let library = ReturnLibrary(
+            periods: periods, episodes: episodes,
+            questions: questions, now: Date(), canPlay: playback.canPlay)
+        let result = ReturnPicker.today(
+            candidates: library.candidates, periods: library.periods,
+            memory: loadReturnMemory(), now: Date(), calendar: .current)
+        saveReturnMemory(result.memory)
+        returning = result.candidate
+    }
+
+    private func putReturnAway() {
+        var memory = loadReturnMemory()
+        memory.dismissed = true
+        saveReturnMemory(memory)
+        withAnimation(reduceMotion ? nil : DesignTokens.Motion.change) { returning = nil }
+    }
+
+    /// The screenshot demo starts from no history every launch, so its Home is the same every time.
+    private func loadReturnMemory() -> ReturnMemory {
+        #if DEBUG
+        if DemoMode.isActive { return demoReturnMemory }
+        #endif
+        return ReturnStore.load(from: .standard)
+    }
+
+    private func saveReturnMemory(_ memory: ReturnMemory) {
+        #if DEBUG
+        if DemoMode.isActive {
+            demoReturnMemory = memory
+            return
+        }
+        #endif
+        ReturnStore.save(memory, to: .standard)
     }
 
     /// Hidden in the App Store screenshot demo (its Home shot is unchanged) unless -RetoldResume.
@@ -315,6 +433,7 @@ struct HomeView: View {
             deleteCapture(id)
         }
         showPendingFiled()
+        refreshReturn()   // filing may have answered today's question
     }
 
     private func showPendingFiled() {
@@ -324,16 +443,19 @@ struct HomeView: View {
         AccessibilityNotification.Announcement("\(AppCopy.filedLabel): \(title)").post()
     }
 
-    private func periodHeader(_ title: String, count: Int) -> some View {
+    private func periodHeader(_ title: String, isEmpty: Bool) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
             // comeup run 4: periods read as BoardBound's serif section titles.
             Text(title)
                 .font(.title3.weight(.semibold))
                 .fontDesign(DesignTokens.wordsFontDesign)
-            Text(count == 0 ? AppCopy.noStoriesYet : AppCopy.storyCount(count))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            if isEmpty {
+                Text(AppCopy.noStoriesYet)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
+        .padding(.vertical, DesignTokens.Spacing.m)
         .accessibilityElement(children: .combine)
     }
 
@@ -516,6 +638,9 @@ struct EpisodeRow: View {
                         Text(when)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                    }
+                    if let capture = firstCapture {
+                        VoicePrintView(captureID: capture.id).frame(height: 20)
                     }
                 }
                 Spacer()

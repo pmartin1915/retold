@@ -7,6 +7,14 @@ struct EpisodeView: View {
     let episode: Episode
 
     @Environment(AudioPlayback.self) private var playback
+    @State private var thread: Thread?
+
+    /// The line opened in ThreadView.
+    private struct Thread: Identifiable {
+        let transcript: CompletedTranscript
+        let line: Int
+        var id: String { "\(transcript.captureID)|\(line)" }
+    }
 
     var body: some View {
         let facts = EpisodeFacts(episode: episode)
@@ -47,6 +55,7 @@ struct EpisodeView: View {
         .navigationTitle(facts.title ?? AppCopy.untitled)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
+        .sheet(item: $thread) { ThreadView(episode: episode, transcript: $0.transcript, line: $0.line) }
     }
 
     private var sortedCaptures: [Capture] {
@@ -96,6 +105,15 @@ struct EpisodeView: View {
     @ViewBuilder
     private func captureBlock(_ capture: Capture) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
+            // An answer says what it answers, or it reads as a second, unexplained telling.
+            if let id = capture.answersQuestionID, let question = episode.questions.first(where: { $0.id == id }) {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                    Eyebrow(AppCopy.answeredLabel)
+                    Text(QuestionText.display(question))
+                        .font(.subheadline)
+                }
+                .accessibilityElement(children: .combine)
+            }
             Text("\(capture.createdAt.formatted(date: .abbreviated, time: .shortened)) \u{00B7} \(ExportManifest.formatClock(capture.duration))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -122,10 +140,24 @@ struct EpisodeView: View {
             // comeup run 3 (C9): each line is tap-to-seek, so its time carries the accent as the cue;
             // the words are primary text in the serif face, leading-aligned under each other.
             ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                TranscriptLine(
-                    captureID: capture.id, segment: segment,
-                    nextStart: index + 1 < segments.count ? segments[index + 1].start : .infinity
-                )
+                HStack(alignment: .top, spacing: 0) {
+                    TranscriptLine(
+                        captureID: capture.id, segment: segment,
+                        nextStart: index + 1 < segments.count ? segments[index + 1].start : .infinity
+                    )
+                    if let transcript = capture.completedTranscript {
+                        Button {
+                            thread = Thread(transcript: transcript, line: index)
+                        } label: {
+                            Image(systemName: "plus.bubble")
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("\(AppCopy.threadTitle): \(segment.text)")
+                    }
+                }
             }
         }
     }
@@ -145,6 +177,11 @@ private struct PlayerRow: View {
         let isLoaded = playback.captureID == captureID
         let clock = "\(ExportManifest.formatClock(isLoaded ? playback.currentTime : 0)) / \(ExportManifest.formatClock(duration))"
         VStack(alignment: .leading, spacing: 4) {
+            VoicePrintView(
+                captureID: captureID, lines: 7,
+                progress: isLoaded ? playback.currentTime / max(playback.duration, 1) : 0
+            )
+            .frame(height: 36)
             if dynamicTypeSize.isAccessibilitySize {
                 HStack {
                     PlayPauseButton(captureID: captureID)

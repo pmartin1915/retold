@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -44,8 +45,10 @@ struct ReturnCandidate: Equatable, Sendable {
     }
 
     private static func signature(_ offer: EngineOffer) -> String {
+        // Hashed: keys are kept in UserDefaults, and the user's own words stay in the library.
         let slot = offer.question.slots.first.map { SpanVerifier.phraseKey($0.text) } ?? ""
-        return "\(offer.question.templateID)|\(slot)"
+        let digest = SHA256.hash(data: Data("\(offer.question.templateID)|\(slot)".utf8))
+        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 }
 
@@ -209,6 +212,18 @@ struct ReturnLibrary {
             startAge: nil,
             sortOrder: sortOrder
         )
+    }
+}
+
+/// The line a returning recording leads with.
+enum ReturnQuote {
+    /// The longest line that still reads at a glance, else the first line. Always one whole
+    /// transcript segment, word for word.
+    static func line(from segments: [TranscriptSegment]) -> String? {
+        let lines = segments
+            .map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return lines.filter { $0.count <= 140 }.max { $0.count < $1.count } ?? lines.first
     }
 }
 

@@ -123,9 +123,7 @@ enum AppCopy {
     /// R7a: period picker option for no period.
     static let noPeriod = "Not in a period"
     /// Home: under a period's name when it holds no stories yet (comeup run 3).
-    static let noStoriesYet = "No stories yet"
-    /// Home: under a period's name, how many stories it holds.
-    static func storyCount(_ count: Int) -> String { count == 1 ? "1 story" : "\(count) stories" }
+    static let noStoriesYet = "Nothing told yet. Start anywhere."
     /// R7a: period picker option for a new period.
     static let newPeriod = "New period…"
     /// R7a: prompt for a new period title.
@@ -291,7 +289,35 @@ enum AppCopy {
     static let tourStep3 = "File it under a title, and find it later by person, place or time."
     static let tourDone = "Got it"
 
+    // 2026-12-27: say more about your own words.
+    static let threadTitle = "Say more"
+    static let threadHint = "Tap the words you want to say more about."
+    static let threadNeedsMore = "Pick a word or two more."
+    /// Story page: the question a recording answered, above that recording.
+    static let answeredLabel = "In answer to"
+
+    // 2026-12-27: Home asks first, and one thing a day comes back.
+    static let homeGreeting = "What comes to mind?"
+    static let returnHeader = "Listen again"
+    static let returnQuestionHeader = "A question for you"
+    static let hearAgain = "Hear it again"
+    static let notToday = "Not today"
+    static let openStory = "Open the story"
+    /// Person page: the lines in which the user said this name.
+    static let inYourWords = "In your words"
+
     static let all: [String] = [
+        homeGreeting,
+        returnHeader,
+        returnQuestionHeader,
+        hearAgain,
+        notToday,
+        openStory,
+        inYourWords,
+        threadTitle,
+        threadHint,
+        threadNeedsMore,
+        answeredLabel,
         keptOnPhoneLabel,
         resumeTitle,
         finishFilingButton,
@@ -319,8 +345,6 @@ enum AppCopy {
         savingLabel,
         liveTextPlaceholder,
         noStoriesYet,
-        storyCount(1),
-        storyCount(2),
         playbackPosition,
         seekHint,
         playbackFailed,
