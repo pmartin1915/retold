@@ -43,7 +43,6 @@ struct ThemesView: View {
             }
         }
         .paperPage()
-        .navigationTitle(AppCopy.themesTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.themesTitle)
     }
 }

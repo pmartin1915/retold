@@ -29,8 +29,7 @@ struct PeriodsView: View {
             .paperRows()
         }
         .paperPage()
-        .navigationTitle(AppCopy.periodsTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.periodsTitle)
         .sheet(item: $sheet) { target in
             PeriodEditSheet(target: target)
         }

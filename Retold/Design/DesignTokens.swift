@@ -101,6 +101,33 @@ extension View {
             .overlay(Circle().strokeBorder(DesignTokens.ember, lineWidth: 1))
     }
 
+    /// A page title in the words' serif and ink. Named views, because the bar's appearance settings
+    /// are dropped on pushed pages (seen in CI's screenshots, 2026-12-27).
+    func wordsTitle(_ title: String, large: Bool = true) -> some View {
+        self
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(large ? .large : .inline)
+            .toolbar {
+                if large {
+                    ToolbarItem(placement: .largeTitle) {
+                        Text(title)
+                            .font(.largeTitle)
+                            .fontDesign(DesignTokens.wordsFontDesign)
+                            .foregroundStyle(DesignTokens.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+                ToolbarItem(placement: .title) {
+                    Text(title)
+                        .font(.headline)
+                        .fontDesign(DesignTokens.wordsFontDesign)
+                        .foregroundStyle(DesignTokens.ink)
+                        .lineLimit(1)
+                }
+            }
+    }
+
     /// The one filled primary action of a screen: full width, large, red fill, white label
     /// (house style rule 11). Apply to a Button.
     func primaryAction() -> some View {

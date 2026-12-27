@@ -38,8 +38,7 @@ struct SetAsideView: View {
             }
         }
         .paperPage()
-        .navigationTitle(AppCopy.setAsideTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.setAsideTitle)
         .alert(AppCopy.saveFailedTitle, isPresented: $failed) {
             Button(AppCopy.okButton, role: .cancel) {}
         } message: {

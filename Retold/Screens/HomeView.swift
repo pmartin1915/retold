@@ -168,8 +168,7 @@ struct HomeView: View {
             .onChange(of: listening) { _, now in
                 if now == nil { playback.pause() }
             }
-            .navigationTitle(AppCopy.homeTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .wordsTitle(AppCopy.homeTitle, large: false)
             .toolbar {
                 // The big button scrolls away with the page; recording stays one tap off.
                 if heroIsAway {
@@ -398,7 +397,11 @@ struct HomeView: View {
             ZStack(alignment: .top) {
                 RibbonView(shape: Ribbon.resting, lines: 31)
                     .frame(height: 176)
-                    .padding(.horizontal, -DesignTokens.Spacing.xl)
+                    // The row ends at the page margin: fade there, or the lines look cut off.
+                    .mask(LinearGradient(
+                        stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
+                                .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                        startPoint: .leading, endPoint: .trailing))
                 Button(action: startRecording) {
                     VStack(spacing: DesignTokens.Spacing.l) {
                         Image(systemName: "mic")
