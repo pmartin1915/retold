@@ -74,9 +74,9 @@ struct VoicePrintView: View {
     var body: some View {
         // Read here, not in the drawing closure: a print that was ready before the first draw otherwise
         // never redraws, and the space stays blank (seen in CI's screenshots, 2026-12-27).
-        let shape = self.shape
+        let ready = shape
         Canvas { context, size in
-            guard let shape else { return }
+            guard let shape = ready else { return }
             var bundle = Path()
             for line in 0..<lines {
                 let spread = lines > 1 ? Double(line) / Double(lines - 1) * 2 - 1 : 0
