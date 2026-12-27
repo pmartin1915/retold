@@ -29,6 +29,8 @@ struct HomeView: View {
     @State private var pendingDeleteID: UUID?
     @State private var deleteFailed = false
     @State private var micBlocked = false
+    @State private var heroIsAway = false
+    @ScaledMetric(relativeTo: .largeTitle) private var greetingSize: CGFloat = 44
     @State private var isSetUp = false
     /// Today's old recording or question, if any.
     @State private var returning: ReturnCandidate?
@@ -58,14 +60,12 @@ struct HomeView: View {
         let episodesByID = Dictionary(episodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         NavigationStack {
             List {
-                // 2026-12-27 (Perry's pick): Home opens by asking, not by listing.
+                // 2026-12-27 (Perry's pick): Home opens by asking, with Record in the lines.
                 Section {
-                    Text(AppCopy.homeGreeting)
-                        .font(.largeTitle.bold())
-                        .fontDesign(DesignTokens.wordsFontDesign)
-                        .accessibilityAddTraits(.isHeader)
+                    recordHero
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
                 }
                 // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable recording,
                 // one tap from the confirm sheet, above the full Unfiled list.
@@ -110,6 +110,7 @@ struct HomeView: View {
                         } description: {
                             Text(AppCopy.homeEmptyMessage)
                         }
+                        .paperRows()
                     }
                 }
                 // One life, one line (2026-12-27, Perry's pick). Still keyed by period (comeup run 3,
@@ -155,17 +156,7 @@ struct HomeView: View {
                     NavigationLink(AppCopy.setAsideTitle, destination: SetAsideView())
                 }
             }
-            // comeup run 3 (C17): tighter gaps, so more of the life fits above the Record button.
             .listSectionSpacing(.compact)
-            // comeup run 2: the app's one primary action is a filled accent button in thumb reach,
-            // not a list row with the same weight as every other row.
-            .primaryActionBar {
-                Button(action: startRecording) {
-                    Label(AppCopy.recordButton, systemImage: "mic.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .primaryAction()
-            }
             .paperPage()
             // Also on the way back from a page, where a question may have been answered or set aside.
             // The first time, the outer onAppear does it, after seeding and attaching.
@@ -180,6 +171,16 @@ struct HomeView: View {
             .navigationTitle(AppCopy.homeTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The big button scrolls away with the page; recording stays one tap off.
+                if heroIsAway {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: startRecording) {
+                            Image(systemName: "mic.fill")
+                                .accessibilityLabel(AppCopy.recordButton)
+                        }
+                        .tint(DesignTokens.ember)
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true
@@ -382,6 +383,43 @@ struct HomeView: View {
         return true
     }
 
+    /// The question, then the one red button in the middle of the lines. Only the button and its
+    /// words take a tap, so a touch on the lines never starts a recording.
+    private var recordHero: some View {
+        VStack(spacing: DesignTokens.Spacing.s) {
+            Text(AppCopy.homeGreeting)
+                .font(.system(size: greetingSize, design: DesignTokens.wordsFontDesign))
+                .tracking(-1)
+                .foregroundStyle(DesignTokens.ink)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: greetingSize * 6.4)
+                .accessibilityAddTraits(.isHeader)
+            ZStack(alignment: .top) {
+                RibbonView(shape: Ribbon.resting, lines: 31)
+                    .frame(height: 176)
+                    .padding(.horizontal, -DesignTokens.Spacing.xl)
+                Button(action: startRecording) {
+                    VStack(spacing: DesignTokens.Spacing.l) {
+                        Image(systemName: "mic")
+                            .font(.system(size: 38))
+                            .disc(100)
+                            .contentShape(Circle())
+                            .onScrollVisibilityChange(threshold: 0.3) { heroIsAway = !$0 }
+                        Text(AppCopy.tapToRecord)
+                            .font(.headline)
+                            .foregroundStyle(DesignTokens.ember)
+                            .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel(AppCopy.recordButton)
+                .padding(.top, 31)   // centres the 114 pt disc on the 176 pt band
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var showTour: Bool {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-RetoldTour") { return true }
@@ -400,11 +438,12 @@ struct HomeView: View {
     private func resumeCard(_ capture: Capture) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
             Text(AppCopy.resumeTitle)
-                .font(.title3.weight(.semibold))
+                .font(.title2)
                 .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
             Text(AppCopy.resumeWaiting(unfiledCaptures.count))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
             Button(AppCopy.finishFilingButton) { present(capture) }
                 .buttonStyle(.bordered)
         }
@@ -416,8 +455,9 @@ struct HomeView: View {
     private var tourCard: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
             Text(AppCopy.tourTitle)
-                .font(.title3.weight(.semibold))
+                .font(.title2)
                 .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
                 .accessibilityAddTraits(.isHeader)
             Text("1. " + AppCopy.tourStep1)
             Text("2. " + AppCopy.tourStep2)
@@ -449,14 +489,14 @@ struct HomeView: View {
 
     private func periodHeader(_ title: String, isEmpty: Bool) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-            // comeup run 4: periods read as BoardBound's serif section titles.
             Text(title)
-                .font(.title3.weight(.semibold))
+                .font(.title2)
                 .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
             if isEmpty {
                 Text(AppCopy.noStoriesYet)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DesignTokens.soft)
             }
         }
         .padding(.vertical, DesignTokens.Spacing.m)
@@ -512,7 +552,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
             Text(capture.createdAt.formatted(date: .abbreviated, time: .shortened))
             Text(detail)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -587,6 +627,8 @@ struct HomeView: View {
 /// A button that plays or pauses one capture. Disabled when its audio file is missing.
 struct PlayPauseButton: View {
     let captureID: UUID
+    /// The tap area; a large disc passes its own size.
+    var size: CGFloat = 44
 
     @Environment(AudioPlayback.self) private var playback
 
@@ -600,7 +642,7 @@ struct PlayPauseButton: View {
             }
         } label: {
             Image(systemName: isThisPlaying ? "pause.fill" : "play.fill")
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(minWidth: size, minHeight: size)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
@@ -616,6 +658,8 @@ struct PlayPauseButton: View {
 struct EpisodeRow: View {
     let episode: Episode
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var firstCapture: Capture? {
         episode.captures.min { (a: Capture, b: Capture) -> Bool in
             (a.createdAt, a.id.uuidString) < (b.createdAt, b.id.uuidString)
@@ -625,26 +669,28 @@ struct EpisodeRow: View {
     var body: some View {
         let facts = EpisodeFacts(episode: episode)
         NavigationLink(destination: EpisodeView(episode: episode)) {
-            HStack {
+            HStack(spacing: DesignTokens.Spacing.m) {
+                if let capture = firstCapture, !dynamicTypeSize.isAccessibilitySize {
+                    VoicePrintTile(captureID: capture.id)
+                }
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
                     // comeup run 3 (F1): the story's own words in the serif face.
                     Text(facts.title ?? AppCopy.untitled)
+                        .font(.title3)
                         .fontDesign(DesignTokens.wordsFontDesign)
+                        .foregroundStyle(DesignTokens.ink)
                     // Verbatim user words, the same line the export prints; not a Confirmable.
                     if !episode.excerpt.isEmpty {
                         Text(episode.excerpt)
                             .font(.subheadline)
                             .fontDesign(DesignTokens.wordsFontDesign)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DesignTokens.soft)
                             .lineLimit(1)
                     }
                     if let when = facts.whenDisplay {
                         Text(when)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let capture = firstCapture {
-                        VoicePrintView(captureID: capture.id).frame(height: 20)
+                            .foregroundStyle(DesignTokens.soft)
                     }
                 }
                 Spacer()

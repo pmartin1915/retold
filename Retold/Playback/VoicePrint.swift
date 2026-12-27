@@ -60,41 +60,80 @@ actor VoicePrintLoader {
     }
 }
 
-/// The drawing: a bundle of lines that swells where the voice is louder and draws in at a pause.
-/// Takes its place before the print is ready, so nothing moves when it appears. `progress` tints
-/// what has been heard.
+/// How the lines of a print lie: every line follows the same slow wave a little later than the one
+/// beside it, so the bundle turns like a ribbon (Astra's demo). How far they spread, and where the
+/// turns fall, come from the recording's own loudness.
+enum Ribbon {
+    /// Where the turns fall: 0 to 2 pi, always the same for the same recording.
+    static func phase(of shape: [Double]) -> Double {
+        let sum = shape.enumerated().reduce(0) { $0 + $1.element * Double($1.offset % 7 + 1) }
+        return sum.truncatingRemainder(dividingBy: 2 * .pi)
+    }
+
+    /// Height of line `t` (-1...1 across the bundle) at `x` (0...1 along it), within -1...1.
+    static func height(line t: Double, at x: Double, shape: [Double], phase: Double) -> Double {
+        let loud = VoicePrint.width(at: x, in: shape)
+        let slow = 0.36 * sin(8 * x + phase + 1.45 * t)
+        let fast = 0.18 * sin(15 * x - phase - 1.9 * t)
+        let fine = 0.10 * cos(22 * x + phase + t)
+        let turn = (slow + fast + fine) * (0.55 + 0.45 * loud)
+        return (t * (0.10 + 0.42 * loud) + turn) * 0.82
+    }
+
+    /// Behind Home's record button, where there is no recording to draw. Decoration only.
+    static let resting: [Double] = (0..<VoicePrint.count).map { 0.6 + 0.3 * sin(Double($0) / 4.2) }
+}
+
+struct RibbonView: View {
+    let shape: [Double]
+    var lines = 25
+    var color = Color("AccentColor")
+    /// Set while listening: what has been heard turns red, left to right.
+    var progress: Double?
+    /// How much of the print to show; a small tile shows part of it, larger.
+    var span = 1.0
+
+    var body: some View {
+        Canvas { context, size in
+            let phase = Ribbon.phase(of: shape)
+            var bundle = Path()
+            for line in 0..<lines {
+                let t = lines > 1 ? Double(line) / Double(lines - 1) * 2 - 1 : 0
+                for (step, x) in stride(from: 0, through: size.width + 3, by: 3).enumerated() {
+                    let along = Double(x / max(size.width, 1)) * span
+                    let height = Ribbon.height(line: t, at: along, shape: shape, phase: phase)
+                    let point = CGPoint(x: x, y: size.height / 2 * CGFloat(1 + height))
+                    if step == 0 { bundle.move(to: point) } else { bundle.addLine(to: point) }
+                }
+            }
+            context.stroke(bundle, with: .color(color), lineWidth: 0.8)
+            guard let progress, progress > 0 else { return }
+            var heard = context
+            heard.clip(to: Path(CGRect(x: 0, y: 0, width: size.width * CGFloat(progress), height: size.height)))
+            heard.stroke(bundle, with: .color(DesignTokens.ember), lineWidth: 1.2)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+/// One recording's print. Its place is kept before the print is ready, so nothing moves.
 struct VoicePrintView: View {
     let captureID: UUID
-    var lines = 5
+    var lines = 25
+    var color = Color("AccentColor")
     var progress: Double?
+    var span = 1.0
 
     @Environment(AudioPlayback.self) private var playback
     @State private var shape: [Double]?
 
     var body: some View {
-        // Read here, not in the drawing closure: a print that was ready before the first draw otherwise
-        // never redraws, and the space stays blank (seen in CI's screenshots, 2026-12-27).
-        let ready = shape
-        Canvas { context, size in
-            guard let shape = ready else { return }
-            var bundle = Path()
-            for line in 0..<lines {
-                let spread = lines > 1 ? Double(line) / Double(lines - 1) * 2 - 1 : 0
-                for (step, x) in stride(from: 0, through: size.width, by: 2).enumerated() {
-                    let width = VoicePrint.width(at: x / max(size.width, 1), in: shape)
-                    let point = CGPoint(x: x, y: size.height / 2 * (1 + spread * width * 0.95))
-                    if step == 0 { bundle.move(to: point) } else { bundle.addLine(to: point) }
-                }
+        ZStack {
+            Color.clear
+            if let shape {
+                RibbonView(shape: shape, lines: lines, color: color, progress: progress, span: span)
             }
-            let accent = Color("AccentColor")
-            guard let progress else {
-                context.stroke(bundle, with: .color(accent), lineWidth: 1)
-                return
-            }
-            context.stroke(bundle, with: .color(accent.opacity(0.35)), lineWidth: 1)
-            var heard = context
-            heard.clip(to: Path(CGRect(x: 0, y: 0, width: size.width * progress, height: size.height)))
-            heard.stroke(bundle, with: .color(accent), lineWidth: 1.5)
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -108,5 +147,17 @@ struct VoicePrintView: View {
             #endif
             shape = await VoicePrintLoader.shared.shape(for: captureID, url: playback.audioURL(for: captureID))
         }
+    }
+}
+
+/// A story's small square print in a list.
+struct VoicePrintTile: View {
+    let captureID: UUID
+
+    var body: some View {
+        VoicePrintView(captureID: captureID, lines: 15, span: 0.55)
+            .frame(width: 56, height: 56)
+            .background(DesignTokens.wash)
+            .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.tile))
     }
 }

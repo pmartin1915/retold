@@ -28,14 +28,17 @@ struct ThemesView: View {
                 EmptyPage(title: AppCopy.themesEmptyTitle, message: AppCopy.themesEmptyMessage)
             } else {
                 List {
-                    ForEach(groups) { group in
-                        EyebrowSection(group.card.title) {
-                            // One question at a time; answering or setting it aside brings the next.
-                            if let offer = group.offers.first {
-                                OfferRow(offer: offer, target: .theme)
+                    Group {
+                        ForEach(groups) { group in
+                            EyebrowSection(group.card.title) {
+                                // One question at a time; answering or setting it aside brings the next.
+                                if let offer = group.offers.first {
+                                    OfferRow(offer: offer, target: .theme)
+                                }
                             }
                         }
                     }
+                    .paperRows()
                 }
             }
         }

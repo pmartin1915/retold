@@ -23,6 +23,7 @@ struct OfferRow: View {
             // comeup run 3 (F1): questions in the serif face, as StoryCue sets them.
             Text(offer.question.text)
                 .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
             HStack {
                 // comeup run 2: 44 pt tap height (house style rule 4); the frame sits inside the label.
                 Button {

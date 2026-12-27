@@ -18,10 +18,11 @@ struct FirstRunView: View {
             Spacer()
             Image(systemName: denied ? "mic.slash" : "mic")
                 .font(.system(size: 44))
-                .foregroundStyle(.tint)
+                .foregroundStyle(DesignTokens.ember)
                 .accessibilityHidden(true)
             Text("Retold")
-                .font(.system(.largeTitle, design: DesignTokens.wordsFontDesign, weight: .bold))
+                .font(.system(.largeTitle, design: DesignTokens.wordsFontDesign))
+                .foregroundStyle(DesignTokens.ink)
                 .accessibilityAddTraits(.isHeader)
             Text(AppCopy.micPrompt)
                 .font(.title3)
@@ -29,7 +30,7 @@ struct FirstRunView: View {
             if denied {
                 Text(AppCopy.micDenied)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DesignTokens.soft)
                     .multilineTextAlignment(.center)
             }
             Spacer()

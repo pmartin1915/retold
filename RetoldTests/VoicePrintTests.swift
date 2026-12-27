@@ -21,6 +21,24 @@ final class VoicePrintTests: XCTestCase {
         XCTAssertEqual(VoicePrint.width(at: 0.4, in: []), 0)
     }
 
+    /// Every line of every print stays inside its band, and one recording always draws the same way.
+    func testRibbonStaysInItsBandAndIsSteady() {
+        let shapes = [Ribbon.resting, Array(repeating: 1.0, count: 48), Array(repeating: 0.06, count: 48),
+                      (0..<48).map { $0 % 2 == 0 ? 1.0 : 0.06 }]
+        for shape in shapes {
+            let phase = Ribbon.phase(of: shape)
+            XCTAssertEqual(phase, Ribbon.phase(of: shape))
+            for step in 0...200 {
+                for line in [-1.0, -0.5, 0, 0.5, 1.0] {
+                    let height = Ribbon.height(line: line, at: Double(step) / 200, shape: shape, phase: phase)
+                    XCTAssertLessThanOrEqual(abs(height), 1)
+                }
+            }
+        }
+        // Two different recordings do not turn in the same places.
+        XCTAssertNotEqual(Ribbon.phase(of: shapes[1]), Ribbon.phase(of: shapes[3]), accuracy: 0.01)
+    }
+
     /// A real file: quiet first half, loud second half.
     func testReadsLoudnessFromARecording() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("print-\(UUID().uuidString).caf")
