@@ -411,7 +411,11 @@ final class FlowTests: XCTestCase {
         settle(2.0)
         XCTAssertTrue(stop.isHittable, "Stop is out of reach at AX5")
         let asked = app.staticTexts["answeringQuestion"].firstMatch
-        XCTAssertTrue(asked.exists && asked.isHittable, "The question is not on the recorder at AX5")
+        // The question may be taller than its window, so compare frames: its centre can be off screen.
+        let window = app.scrollViews["answeringWindow"].firstMatch
+        XCTAssertTrue(asked.exists && window.exists, "The question is not on the recorder at AX5")
+        XCTAssertGreaterThan(window.frame.height, 100, "The question is squeezed out at AX5")
+        XCTAssertLessThan(asked.frame.minY, window.frame.maxY - 40, "The question is below its window at AX5")
         attach(app, named: "check-ax5-recorder")
     }
 

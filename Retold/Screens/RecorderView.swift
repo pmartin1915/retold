@@ -52,11 +52,12 @@ struct RecorderView: View {
         VStack(spacing: DesignTokens.Spacing.m) {
             if coordinator.state.answering == nil {
                 Wordmark().frame(maxWidth: .infinity, alignment: .leading)
-            } else if dynamicTypeSize.isAccessibilitySize {
+            } else if dynamicTypeSize >= .xxLarge {
                 // A fixed window that scrolls: the question must not push the live words off the
                 // screen, and they (layoutPriority 1) must not squeeze the question to nothing.
                 ScrollView { answeringHeader }
-                    .frame(height: 170)
+                    .frame(height: 125)
+                    .accessibilityIdentifier("answeringWindow")
             } else {
                 answeringHeader
             }
@@ -219,6 +220,7 @@ struct RecorderView: View {
                 .font(.footnote)
                 .foregroundStyle(DesignTokens.soft)
                 .multilineTextAlignment(.center)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)   // a small phone needs the room for the words
                 .opacity(isRecording || isInterrupted ? 1 : 0)
                 .accessibilityHidden(!(isRecording || isInterrupted))
         }
