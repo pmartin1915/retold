@@ -6,7 +6,7 @@ TestFlight only. Not submitted to App Review.
 |---|---|---|---|---|
 | 25.1 | 52186705001 (run 25) | `173ab1c` | VALID 2026-12-27 | PR #47: new Home, voice prints, Say more. Terracotta. |
 | 26.1 | 52200391094 (run 26) | `c8df8c4` | VALID | PR #49: Astra's look. |
-| 27.1 | 52227591488 (run 27) | `bbd780a` | uploading 2026-12-27 | PR #50: Astra's layout (Home, Record, Library) and the navy record-button icon. Tester notes in `what-to-test.txt`. |
+| 27.1 | 52227591488 (run 27) | `bbd780a` | VALID | PR #50: Astra's layout (Home, Record, Library) and the navy record-button icon. Tester notes in `what-to-test.txt`. |
 
 Checked in CI on PR #49's head `3669535`: Build & XCTest and both screenshot jobs passed; 6.9" screens looked at (light on the head; dark and the largest text size on the commit before it).
 
