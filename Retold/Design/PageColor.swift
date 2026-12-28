@@ -29,6 +29,17 @@ extension EnvironmentValues {
     @Entry var pageColor = PageColor.cream
 }
 
+/// Hands the saved choice to everything inside. A view modifier and not `@AppStorage` in `RetoldApp`:
+/// there a change to the defaults re-ran the scene's closure on SwiftUI's render thread, which
+/// crashed on its main-actor check (screenshots run 52236001866, 2026-12-28).
+struct ChosenPageColor: ViewModifier {
+    @AppStorage(PageColor.key) private var pageColor = PageColor.cream
+
+    func body(content: Content) -> some View {
+        content.environment(\.pageColor, pageColor)
+    }
+}
+
 /// Fills with the chosen page colour wherever it is used, sheets included.
 struct CanvasStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> Color {

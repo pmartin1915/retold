@@ -6,7 +6,6 @@ import UIKit
 struct RetoldApp: App {
     @State private var services: LiveCapture.LiveCaptureServices?
     @State private var startupFailed = false
-    @AppStorage(PageColor.key) private var pageColor = PageColor.cream
     #if DEBUG
     @MainActor private static var failedFirstStart = false
     #endif
@@ -50,7 +49,7 @@ struct RetoldApp: App {
             }
             // comeup run 4: every screen sits on BoardBound's warm canvas, never the system white.
             .background(DesignTokens.canvas, ignoresSafeAreaEdges: .all)
-            .environment(\.pageColor, pageColor)
+            .modifier(ChosenPageColor())
             // Touching UINavigationBar.appearance() in init() dropped the Info.plist accent to
             // system blue in CI; name the accent explicitly instead of relying on it.
             .tint(Color("AccentColor"))

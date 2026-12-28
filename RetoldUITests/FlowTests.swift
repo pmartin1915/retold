@@ -294,6 +294,21 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Finish filing did not open the confirm sheet")
     }
 
+    /// Launches again and again: a crash on SwiftUI's render thread showed in one launch of many
+    /// (2026-12-28), so one clean launch proves little.
+    func testResumeLaunchesStayUp() {
+        for round in 1...8 {
+            let app = XCUIApplication()
+            app.launchArguments = ["-RetoldDemo", "-RetoldResume"]
+            app.launch()
+            let finish = app.buttons["Finish filing"].firstMatch
+            XCTAssertTrue(finish.waitForExistence(timeout: 10), "Resume card is missing, launch \(round)")
+            finish.tap()
+            XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Confirm sheet did not open, launch \(round)")
+            XCTAssertEqual(app.state, .runningForeground, "The app went away, launch \(round)")
+        }
+    }
+
     /// Coach tour (comeup 5): shown once; Got it dismisses it. `-RetoldTour` (DEBUG) forces it.
     func testCoachTourShows() {
         let app = XCUIApplication()
