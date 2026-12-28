@@ -1,0 +1,17 @@
+VERSION 1.2.0  id=1afc62d2-0004-4de6-88f6-6d84d1846ed0  state=WAITING_FOR_REVIEW  releaseType=AFTER_APPROVAL  first_release=False
+
+PASS  releaseType AFTER_APPROVAL (want AFTER_APPROVAL)
+PASS  build 27.1 (id 41aea4c9-b01f-416a-9205-3872d7d721a4) VALID expired=False
+PASS  TestFlight What to Test: 922 chars
+PASS  [en-US] What's New 599 chars: 'A new look, a new icon and a new layout.\n- Three tabs: Home, Record an'
+PASS  [en-US] APP_IPHONE_67: 6 shots
+PASS  review contact set: True
+PASS  review notes 3126 chars (truth is checked by hand)
+PASS  age rating socialMedia=False (appInfo c7e34c56 WAITING_FOR_REVIEW)
+PASS  review submission 52a6f9c5-65f9-45c4-8f77-49ac3ed5d6d4 WAITING_FOR_REVIEW items=['READY_FOR_REVIEW version=1afc62d2-0004-4de6-88f6-6d84d1846ed0']
+
+NOT CHECKED (console only, verify by eye): App Privacy published, Regulated Medical Device declaration, whether the review notes are still TRUE, What's New house voice.
+
+STATE WAITING_FOR_REVIEW: submitted or later.
+
+release check: no FAIL lines.

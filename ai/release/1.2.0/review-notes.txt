@@ -1,0 +1,19 @@
+PURPOSE: Retold is a voice-first journal for personal life stories. The user talks; Retold records and transcribes on the iPhone, and the user files each memory with a title, life period, place and people. Nothing is filed until the user confirms. Audience: adults and families recording their own memories in their own voice. No health claims.
+
+ACCESS: No account, sign-in, credentials or sample files. iPhone only, iOS 26. (1) Launch, tap "Allow microphone". (2) Tap the red button on Home, or the Record tab, speak, tap Stop. (3) The File it sheet opens: give it a title (only a title is needed), then File it. (4) Library: Periods, People, Places; open a story to read the transcript and play the recording. (5) Settings: Better transcripts (optional model download, below), Suggestions toggle (off by default; uses Apple Intelligence where available), Export (share sheet). Optional: Settings > Action Button > Controls > Retold.
+
+NEW IN 1.2.0: new layout (Home, Record, Library tabs) and icon. Home may show one old recording or question a day (in-app only, no notifications). Say more: in a story, tap the bubble beside a line and pick words; the app asks a fixed-template question about them, on the device. No new permission, network request, account or purchase.
+
+BETTER TRANSCRIPTS (since 1.1.0, optional): after the first recording, Retold offers once to download a 632 MB speech model ("Download on Wi-Fi" / "Not now"; also Settings > Better transcripts, which can delete it). It downloads only on Wi-Fi. Once on the phone, each recording is transcribed again on the iPhone after Stop (row shows "Transcribing..." for a few seconds) for more accurate words and names. Without it, Apple's on-device transcript is kept. Declining changes nothing else.
+
+EXTERNAL SERVICES: No server of ours, no accounts, no analytics, ads or tracking. The only network request is the optional model download above: public model and tokenizer files fetched from Hugging Face (huggingface.co; model repository argmaxinc/whisperkit-coreml) via the open-source WhisperKit library (MIT). No audio, transcripts or identifiers are sent. Apple frameworks: Speech (SpeechAnalyzer, on-device; iOS may download Apple speech assets), Foundation Models (on-device), Core ML, AVFoundation, SwiftData, share sheet. Recordings and transcripts stay on the device. Privacy label: Data Not Collected.
+
+NOT APPLICABLE: no accounts (so no account deletion), no content shared between users (so no report/block), no purchases. Unfiled recordings can be deleted in-app; filed stories stay until the app is deleted, which removes everything. Background audio mode is so a recording is not cut off if the user leaves the app or is interrupted.
+
+REGIONS: Same in all 175 storefronts; English interface. Transcription depends on the device language; the optional model is English.
+
+REGULATED: Not a medical or regulated app; no third-party protected content.
+
+Support: martinapps.dev/retold/support.html
+Privacy: martinapps.dev/retold/privacy-policy.html
+A screen recording from a physical iPhone was provided with version 1.1.0; the layout has changed since.

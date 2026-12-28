@@ -1,0 +1,7 @@
+A new look, a new icon and a new layout.
+- Three tabs: Home, Record and Library. Your periods, people and places are all in Library.
+- Home can bring back one old recording or one question a day. Listen, answer it, or tap Not today.
+- Say more: in a story, tap the small bubble beside a line, then the words you want to say more about. Retold asks you about them.
+- Every recording has its own small drawing, made from the sound of your voice.
+- A person's page shows the lines where you said their name.
+- Filing keeps your draft if you close it, and you can delete an unfiled recording from there.
