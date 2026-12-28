@@ -86,16 +86,19 @@ struct RecorderView: View {
         .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: coordinator.lengthWarning)
         // Stop is the screen's one primary action, in thumb reach; Resume joins it while paused.
         .primaryActionBar {
-            if isInterrupted {
-                Button {
-                    Task { @MainActor in coordinator.send(.tapResume) }
-                } label: {
-                    Label(AppCopy.resumeButton, systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
+            VStack(spacing: DesignTokens.Spacing.s) {
+                if isInterrupted {
+                    Button {
+                        Task { @MainActor in coordinator.send(.tapResume) }
+                    } label: {
+                        Label(AppCopy.resumeButton, systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .primaryAction()
                 }
-                .primaryAction()
+                stopControl
             }
-            stopControl
+            .background { pageFade }
         }
         .onAppear {
             loadAnsweringText()
@@ -113,6 +116,20 @@ struct RecorderView: View {
         .onChange(of: coordinator.lengthWarning) { _, warning in
             if warning { AccessibilityNotification.Announcement(AppCopy.lengthWarning).post() }
         }
+    }
+
+    /// The words fade into the page above Stop. The system's own edge blur is only as wide as the
+    /// words, so it showed as a paler box.
+    private var pageFade: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [DesignTokens.canvas.opacity(0), DesignTokens.canvas], startPoint: .top, endPoint: .bottom)
+                .frame(height: DesignTokens.Spacing.l)
+            DesignTokens.canvas
+        }
+        .padding(.top, -DesignTokens.Spacing.l)
+        .padding(.horizontal, -DesignTokens.Spacing.l)
+        .ignoresSafeArea(edges: .bottom)
+        .accessibilityHidden(true)
     }
 
     private var answeringHeader: some View {
@@ -262,6 +279,7 @@ private struct LiveTranscript: View {
             .padding(.vertical, DesignTokens.Spacing.s)
         }
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .scrollEdgeEffectHidden(true, for: .bottom)   // RecorderView.pageFade does this job
         .frame(maxHeight: .infinity)
     }
 }

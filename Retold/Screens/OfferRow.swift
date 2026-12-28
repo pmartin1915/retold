@@ -35,13 +35,23 @@ struct OfferRow: View {
                 Button {
                     answerNow()
                 } label: {
-                    Label(AppCopy.answerNow, systemImage: "mic")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, DesignTokens.Spacing.l)
-                        .frame(minHeight: 44)
-                        .background(DesignTokens.action, in: Capsule())
-                        .contentShape(Capsule())
+                    // A plain stack: a List gives a Label a fixed icon column, which cut the words
+                    // off at the largest text sizes. There the words take the whole width.
+                    HStack(spacing: DesignTokens.Spacing.s) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Image(systemName: "mic").accessibilityHidden(true)
+                        }
+                        Text(AppCopy.answerNow)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, DesignTokens.Spacing.l)
+                    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? DesignTokens.Spacing.s : 0)
+                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                    .background(DesignTokens.action, in: RoundedRectangle(cornerRadius: 22))
+                    .contentShape(RoundedRectangle(cornerRadius: 22))
                 }
                 // .dontRemember does nothing on broad.open (Question.record), as on the confirm screen.
                 if canSetAside, offer.question.templateID != "broad.open" {
