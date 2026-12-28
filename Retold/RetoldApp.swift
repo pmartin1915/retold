@@ -4,12 +4,6 @@ import UIKit
 
 @main
 struct RetoldApp: App {
-    @State private var services: LiveCapture.LiveCaptureServices?
-    @State private var startupFailed = false
-    #if DEBUG
-    @MainActor private static var failedFirstStart = false
-    #endif
-
     init() {
         // comeup run 4 (BoardBound's editorial headings): navigation titles in the serif face.
         // shortcut: sizes are read once at launch, so a Dynamic Type change applies on next launch;
@@ -27,35 +21,52 @@ struct RetoldApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if startupFailed {
-                    // comeup run 2: a designed error state with one action, not bare text.
-                    ContentUnavailableView {
-                        Label(AppCopy.startupFailedTitle, systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text(AppCopy.startupFailed)
-                    } actions: {
-                        Button(AppCopy.tryAgain) {
-                            startupFailed = false
-                            startServices()
-                        }
-                        .buttonStyle(.borderedProminent)
+            AppRoot()
+        }
+    }
+}
+
+/// Everything the window shows, and all the state that changes it. None of it lives in `RetoldApp`:
+/// the scene's closure is main-actor only, and once it was re-run on SwiftUI's render thread and
+/// crashed (screenshots run 52236001866, 2026-12-28; the page colour in the app is the suspected cause).
+private struct AppRoot: View {
+    @AppStorage(PageColor.key) private var pageColor = PageColor.cream
+    @State private var services: LiveCapture.LiveCaptureServices?
+    @State private var startupFailed = false
+    #if DEBUG
+    @MainActor private static var failedFirstStart = false
+    #endif
+
+    var body: some View {
+        Group {
+            if startupFailed {
+                // comeup run 2: a designed error state with one action, not bare text.
+                ContentUnavailableView {
+                    Label(AppCopy.startupFailedTitle, systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(AppCopy.startupFailed)
+                } actions: {
+                    Button(AppCopy.tryAgain) {
+                        startupFailed = false
+                        startServices()
                     }
-                } else if let services {
-                    RootView(services: services)
-                } else {
-                    LaunchView()
+                    .buttonStyle(.borderedProminent)
                 }
+            } else if let services {
+                RootView(services: services)
+            } else {
+                LaunchView()
             }
-            // comeup run 4: every screen sits on BoardBound's warm canvas, never the system white.
-            .background(DesignTokens.canvas.ignoresSafeArea())
-            // Touching UINavigationBar.appearance() in init() dropped the Info.plist accent to
-            // system blue in CI; name the accent explicitly instead of relying on it.
-            .tint(Color("AccentColor"))
-            .preferredColorScheme(Self.harnessColorScheme)
-            .task {
-                startServices()
-            }
+        }
+        // comeup run 4: every screen sits on BoardBound's warm canvas, never the system white.
+        .background(DesignTokens.canvas, ignoresSafeAreaEdges: .all)
+        .environment(\.pageColor, pageColor)
+        // Touching UINavigationBar.appearance() in init() dropped the Info.plist accent to
+        // system blue in CI; name the accent explicitly instead of relying on it.
+        .tint(Color("AccentColor"))
+        .preferredColorScheme(Self.harnessColorScheme)
+        .task {
+            startServices()
         }
     }
 

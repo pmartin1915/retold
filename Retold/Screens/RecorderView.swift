@@ -124,11 +124,15 @@ struct RecorderView: View {
     /// The words fade into the page above Stop. The system's own edge blur is only as wide as the
     /// words, so it showed as a paler box.
     private var pageFade: some View {
-        VStack(spacing: 0) {
-            LinearGradient(colors: [DesignTokens.canvas.opacity(0), DesignTokens.canvas], startPoint: .top, endPoint: .bottom)
-                .frame(height: DesignTokens.Spacing.l)
-            DesignTokens.canvas
-        }
+        Rectangle()
+            .fill(DesignTokens.canvas)
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: DesignTokens.Spacing.l)
+                    Color.black
+                }
+            }
         .padding(.top, -DesignTokens.Spacing.l)
         .padding(.horizontal, -DesignTokens.Spacing.l)
         .ignoresSafeArea(edges: .bottom)

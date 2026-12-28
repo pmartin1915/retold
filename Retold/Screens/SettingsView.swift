@@ -13,6 +13,7 @@ struct SettingsView: View {
     let files: CaptureFiles
 
     @AppStorage(SettingsKeys.suggestionsOn) private var suggestionsOn = SettingsKeys.suggestionsOnDefault
+    @AppStorage(PageColor.key) private var pageColor = PageColor.cream
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -57,6 +58,14 @@ struct SettingsView: View {
                                 .foregroundStyle(DesignTokens.soft)
                         }
                         Text(AppCopy.exportNote)
+                            .font(.footnote)
+                            .foregroundStyle(DesignTokens.soft)
+                    }
+                    Section {
+                        Picker(AppCopy.pageColorTitle, selection: $pageColor) {
+                            ForEach(PageColor.allCases) { Text($0.name).tag($0) }
+                        }
+                        Text(AppCopy.pageColorFootnote)
                             .font(.footnote)
                             .foregroundStyle(DesignTokens.soft)
                     }

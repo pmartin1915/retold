@@ -223,6 +223,51 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-dark-story")
     }
 
+    /// Settings, Background: White changes the page and survives a relaunch, then Cream is put back
+    /// for the tests that follow.
+    func testWhiteBackgroundChoice() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo"]
+        app.launch()
+        chooseBackground("White", in: app)
+        app.terminate()
+        app.launch()
+
+        let recordButton = app.buttons["Record a memory"].firstMatch
+        XCTAssertTrue(recordButton.waitForExistence(timeout: 10), "Home did not appear after relaunch")
+        settle(1.0)
+        attach(app, named: "check-white-home")
+        recordButton.tap()
+        let stopButton = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stopButton.waitForExistence(timeout: 10), "Recorder did not appear in white")
+        settle(2.0)
+        attach(app, named: "check-white-recorder")
+        stopButton.tap()
+        XCTAssertTrue(recordButton.waitForExistence(timeout: 10), "Stop did not return Home")
+        if openStory(app) { attach(app, named: "check-white-story") }
+
+        app.terminate()
+        app.launch()
+        chooseBackground("Cream", in: app)
+    }
+
+    private func chooseBackground(_ name: String, in app: XCUIApplication) {
+        let gear = app.buttons["Settings"].firstMatch
+        XCTAssertTrue(gear.waitForExistence(timeout: 10), "No Settings button")
+        gear.tap()
+        let picker = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Background")).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "No Background choice in Settings")
+        // The menu opens from the value at the row's trailing end.
+        picker.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let option = app.buttons[name].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 5), "No \(name) option")
+        option.tap()
+        settle(1.0)
+        attach(app, named: "check-settings-\(name.lowercased())")
+        app.buttons["Done"].firstMatch.tap()
+    }
+
     /// First run (comeup 4): the microphone screen on the paper canvas with its one primary action.
     /// `-RetoldFirstRun` is DEBUG only; the Allow button is never tapped.
     func testFirstRunScreen() {
@@ -247,6 +292,21 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-resume-card")
         finish.tap()
         XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Finish filing did not open the confirm sheet")
+    }
+
+    /// Launches again and again: a crash on SwiftUI's render thread showed in one launch of many
+    /// (2026-12-28), so one clean launch proves little.
+    func testResumeLaunchesStayUp() {
+        for round in 1...8 {
+            let app = XCUIApplication()
+            app.launchArguments = ["-RetoldDemo", "-RetoldResume"]
+            app.launch()
+            let finish = app.buttons["Finish filing"].firstMatch
+            XCTAssertTrue(finish.waitForExistence(timeout: 10), "Resume card is missing, launch \(round)")
+            finish.tap()
+            XCTAssertTrue(app.buttons["File it"].firstMatch.waitForExistence(timeout: 15), "Confirm sheet did not open, launch \(round)")
+            XCTAssertEqual(app.state, .runningForeground, "The app went away, launch \(round)")
+        }
     }
 
     /// Coach tour (comeup 5): shown once; Got it dismisses it. `-RetoldTour` (DEBUG) forces it.
