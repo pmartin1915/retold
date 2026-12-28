@@ -1,0 +1,9 @@
+A choice of background. Everything else is the same as 1.2.0.
+
+Please try:
+- Settings, Background: choose White. The page behind every screen turns a soft white instead of cream. Is it easy on your eyes?
+- Close the app and open it again. Your choice should stay. The opening screen is still cream for a moment, because iOS fixes that screen in advance.
+- Look at Home, a story, the Library and the recorder in White. Does anything look unfinished, or hard to read?
+- Switch back to Cream. It should look exactly as before.
+- Dark mode still follows your iPhone.
+- Open an unfinished recording, tap Finish filing, then File it. An earlier version of this change closed the app there in our automatic tests. That is fixed and tested, but please say if the app ever closes by itself.

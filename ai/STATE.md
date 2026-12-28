@@ -1,8 +1,10 @@
 # STATE: retold (NOW)
 
-**Updated 2026-12-27.** Keep this to one screen. Update it in the same commit as any change of state, and replace lines rather than appending dated entries. Older state is in `ai/archive/STATE-through-2026-10-04.md`; handoffs older than two weeks are in `ai/archive/` (none in `ai/`; this repo keeps handoffs in `docs/`, newest `docs/HANDOFF-2026-10-04-r7b-merged-device-sitting-next.md`).
+**Updated 2026-12-28.** Keep this to one screen. Update it in the same commit as any change of state, and replace lines rather than appending dated entries. Older state is in `ai/archive/STATE-through-2026-10-04.md`; handoffs older than two weeks are in `ai/archive/` (none in `ai/`; this repo keeps handoffs in `docs/`, newest `docs/HANDOFF-2026-10-04-r7b-merged-device-sitting-next.md`).
 
 ## Critical path
+**2026-12-28: 1.3.0 (28.1, release SHA `46de1c1`) is on TestFlight, not submitted.** It adds a Background choice, Cream or White (PR #51). It waits for Perry to try it and for 1.2.0 to finish review. A crash found on the way is fixed and is not in 1.2.0: `ai/release/1.3.0/log.md`.
+
 **2026-12-27: 1.2.0 (27.1, release SHA `bbd780a`) is submitted: WAITING_FOR_REVIEW, releases by itself on approval.** Perry tried it and said submit. Log: `ai/release/1.2.0/log.md`.
 
 **2026-12-27, later: Astra's layout is on main too (PR #50, `bbd780a`), with build 27.1 for TestFlight.** Perry preferred Astra's layout as well as the look, and ruled terracotta out for Retold. Three tabs: Home, Record, Library (`MainTabs`, `LibraryView`); this replaces the life line and the layout described below. New icon and mark: the record button in the lines, on navy, from `brand/marks/apps/retold.svg` and `retold-small.svg`; colours recorded in brand `BRAND.md`.
@@ -18,7 +20,7 @@
 1.1 work on main: comeup run 2 (#26-#31, 2026-11-09) and run 3 (#33, #35, 2026-11-11: recorder capsule + record ring, cheap live text, serif for the user's words, story/confirm/Home redesign, dark-mode CI capture). **1.1.0 build 16.1 (deploy run 16, main `bc11052`) uploaded to TestFlight 2026-11-11**; no submission. Scorecards: `ai/comeup/2026-11-09/`, `ai/comeup/2026-11-10/`.
 
 ## Waiting on Perry
-- Nothing.
+1. Try 1.3.0 on TestFlight (Settings, Background, White) and say whether it can go to App Review once 1.2.0 is live.
 
 ## Hard dates
 - 2026-10-16: StoryCue submit (frees Perry's device time).
