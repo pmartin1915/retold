@@ -14,7 +14,7 @@
 1.1 work on main: comeup run 2 (#26-#31, 2026-11-09) and run 3 (#33, #35, 2026-11-11: recorder capsule + record ring, cheap live text, serif for the user's words, story/confirm/Home redesign, dark-mode CI capture). **1.1.0 build 16.1 (deploy run 16, main `bc11052`) uploaded to TestFlight 2026-11-11**; no submission. Scorecards: `ai/comeup/2026-11-09/`, `ai/comeup/2026-11-10/`.
 
 ## Waiting on Perry
-- Nothing. 1.1.1 is live.
+- Try 1.2.0 (26.1) from TestFlight on your phone, then say: keep the navy look or not, and if kept, whether the app icon goes navy too. After that: brand book colours, new App Store screenshots, release.
 
 ## Hard dates
 - 2026-10-16: StoryCue submit (frees Perry's device time).
