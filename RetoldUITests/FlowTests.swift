@@ -349,6 +349,9 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 10), "Answer now did not open the recorder")
         settle(1.0)
         XCTAssertTrue(stop.isHittable, "The sheet still covers the recorder")
+        let asked = app.staticTexts["answeringQuestion"].firstMatch
+        XCTAssertTrue(asked.exists, "The recorder does not show the question")
+        XCTAssertGreaterThan(asked.frame.height, 35, "The question is cut to one line")
         attach(app, named: "check-say-more-recorder")
     }
 
@@ -367,7 +370,9 @@ final class FlowTests: XCTestCase {
                 return
             }
             settle(0.7)
-            row("Summers at the lake house", in: app).tap()
+            // The row on the page: the Back button carries the same title.
+            app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Summers at the lake house"))
+                .firstMatch.tap()
             XCTAssertTrue(app.staticTexts["storyTitle"].firstMatch.waitForExistence(timeout: 5), "Story did not open, depth \(depth)")
             settle(0.7)
         }
@@ -405,6 +410,8 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(stop.waitForExistence(timeout: 10), "Recorder did not open at AX5")
         settle(2.0)
         XCTAssertTrue(stop.isHittable, "Stop is out of reach at AX5")
+        let asked = app.staticTexts["answeringQuestion"].firstMatch
+        XCTAssertTrue(asked.exists && asked.isHittable, "The question is not on the recorder at AX5")
         attach(app, named: "check-ax5-recorder")
     }
 

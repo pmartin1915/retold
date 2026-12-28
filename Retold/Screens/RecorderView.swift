@@ -53,9 +53,10 @@ struct RecorderView: View {
             if coordinator.state.answering == nil {
                 Wordmark().frame(maxWidth: .infinity, alignment: .leading)
             } else if dynamicTypeSize.isAccessibilitySize {
-                // The question must not push the live words off the screen.
+                // A fixed window that scrolls: the question must not push the live words off the
+                // screen, and they (layoutPriority 1) must not squeeze the question to nothing.
                 ScrollView { answeringHeader }
-                    .frame(maxHeight: 220)
+                    .frame(height: 170)
             } else {
                 answeringHeader
             }
@@ -98,6 +99,7 @@ struct RecorderView: View {
                 }
                 stopControl
             }
+            .frame(maxWidth: .infinity)
             .background { pageFade }
         }
         .onAppear {
@@ -129,19 +131,24 @@ struct RecorderView: View {
         .padding(.top, -DesignTokens.Spacing.l)
         .padding(.horizontal, -DesignTokens.Spacing.l)
         .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     private var answeringHeader: some View {
         VStack(spacing: DesignTokens.Spacing.xs) {
-            Text(AppCopy.answeringLabel)
-                .font(.footnote)
-                .foregroundStyle(DesignTokens.soft)
+            // At the largest text sizes the question itself takes the space.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Text(AppCopy.answeringLabel)
+                    .font(.footnote)
+                    .foregroundStyle(DesignTokens.soft)
+            }
             if let answeringText {
                 Text(answeringText)
                     .font(.title3)
                     .fontDesign(DesignTokens.wordsFontDesign)
                     .foregroundStyle(DesignTokens.ink)
+                    .accessibilityIdentifier("answeringQuestion")
             }
             Text(AppCopy.reinstatement)
                 .font(.footnote)
@@ -149,6 +156,7 @@ struct RecorderView: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)   // whole lines, never "..."
     }
 
     private var statusLine: some View {
@@ -206,12 +214,13 @@ struct RecorderView: View {
                 .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 17)   // centres the 105 pt disc on the 140 pt band
             }
             // Audio and journal are written to disk as you record, so the screen says so while true.
-            if isRecording || isInterrupted {
-                Text(AppCopy.keptOnPhoneLabel)
-                    .font(.footnote)
-                    .foregroundStyle(DesignTokens.soft)
-                    .multilineTextAlignment(.center)
-            }
+            // Hidden, not removed, the rest of the time: Stop must not move under a thumb.
+            Text(AppCopy.keptOnPhoneLabel)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+                .multilineTextAlignment(.center)
+                .opacity(isRecording || isInterrupted ? 1 : 0)
+                .accessibilityHidden(!(isRecording || isInterrupted))
         }
     }
 
