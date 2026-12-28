@@ -3,6 +3,8 @@
 **Updated 2026-12-27.** Keep this to one screen. Update it in the same commit as any change of state, and replace lines rather than appending dated entries. Older state is in `ai/archive/STATE-through-2026-10-04.md`; handoffs older than two weeks are in `ai/archive/` (none in `ai/`; this repo keeps handoffs in `docs/`, newest `docs/HANDOFF-2026-10-04-r7b-merged-device-sitting-next.md`).
 
 ## Critical path
+**2026-12-27, later: Astra's layout is on main too (PR #50, `bbd780a`), with build 27.1 for TestFlight.** Perry preferred Astra's layout as well as the look, and ruled terracotta out for Retold. Three tabs: Home, Record, Library (`MainTabs`, `LibraryView`); this replaces the life line and the layout described below. New icon and mark: the record button in the lines, on navy, from `brand/marks/apps/retold.svg` and `retold-small.svg`; colours recorded in brand `BRAND.md`.
+
 **2026-12-27: 1.2.0 is on TestFlight. Its work began in PR #47** (branch `improve/5.6-2026-12-27`, contains PR #45). Three demos of the premise were built outside the repo; Perry picked the blend for Home and said yes to voice prints. In it: Home asks "What comes to mind?", brings back one old recording or question a day (`ReturnPicker`, `ReturnCard`, `ListenView`), and draws the periods on one line (`LifeRail`); a print per recording drawn from its loudness (`VoicePrint`); Say more, a question about words the user picks (`ThreadQuestion`, `ThreadView`); a person's page shows the lines where their name was said; 14 more questions; delete and kept drafts in the filing sheet; plain wording when a call holds the microphone. No data model change. PRs #47, #48 and #49 are merged. #49 is Astra's look, Perry's pick, with the same layout: navy, cream and red, twisting ribbon prints, a navy listening card, Record in the lines at the top of Home. **1.2.0 build 26.1 is on TestFlight (deploy run 26, `c8df8c4`), not submitted**; log and what is left: `ai/release/1.2.0/log.md`. Next: Perry's look on a phone.
 
 **2026-12-06: 1.1.0 (build 22.1, release SHA `48516dd`) is LIVE** (App Store lookup: released 2026-11-30). **1.1.1 is LIVE** (READY_FOR_SALE, released 2026-12-07, verified (ASC API 2026-12-07); submitted 2026-12-06, auto-release): build 23.1 (deploy run 23, release SHA `c54e210`, includes comeup run 4 PRs #41-#43 and bump PR #44), submission `c9b7b2d1`, version `f875ec17`. Perry phone-checked and said go (2026-12-06). What's New in `ai/release/1.1.1/whats-new.txt`; screenshots are the 1.1.0 set (the first-run screen changed visibly, not in the five). Run log `ai/release/1.1.1/log.md`. Next round picks (Perry 2026-12-06): save-status pill, resume card, coach tour (`ai/comeup/2026-12-06/adjudication.md`).
@@ -14,7 +16,7 @@
 1.1 work on main: comeup run 2 (#26-#31, 2026-11-09) and run 3 (#33, #35, 2026-11-11: recorder capsule + record ring, cheap live text, serif for the user's words, story/confirm/Home redesign, dark-mode CI capture). **1.1.0 build 16.1 (deploy run 16, main `bc11052`) uploaded to TestFlight 2026-11-11**; no submission. Scorecards: `ai/comeup/2026-11-09/`, `ai/comeup/2026-11-10/`.
 
 ## Waiting on Perry
-- Try 1.2.0 (26.1) from TestFlight on your phone, then say: keep the navy look or not, and if kept, whether the app icon goes navy too. After that: brand book colours, new App Store screenshots, release.
+- Try 1.2.0 (27.1) from TestFlight on your phone, then say go or what to change. After a go: new App Store screenshots, then App Review.
 
 ## Hard dates
 - 2026-10-16: StoryCue submit (frees Perry's device time).

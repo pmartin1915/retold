@@ -1,13 +1,13 @@
-A new look: navy ink on cream, and the red record button now sits at the top of Home.
+A new layout and a new icon.
 
-Home is new. It asks "What comes to mind?", brings back one old recording or question a day, and draws your life as one line.
+Three tabs now: Home, Record and Library. Your periods, people and places have moved into Library. The icon and the small mark beside the name are the red record button on navy lines.
 
 Please try:
-- Record from the big button, then scroll down and record from the small microphone in the top bar.
-- Dark mode. Is anything hard to read?
-- Hear it again on Home. Does the line on screen keep up with your voice?
-- The small drawing beside each story. It is made from the sound of that recording. Do they look different from each other?
+- Record from the big button on Home, then from the Record tab.
+- Library: open a period, a story, then a person named in it. Can you always find your way back?
+- A story page shows one question, with the rest under More questions. Is one at a time enough?
+- Answer now: is the question easy to read while you talk?
+- Hear it again on Home, when it is offered. Does the line on screen keep up with your voice?
 - Say more: open a story, tap the small bubble beside a line, and tap a few of your words. Is the question worth answering?
-- Not today on the card. It should stay away until tomorrow.
-- A person's page, for the lines where you said their name.
-- Swipe the filing sheet away halfway through, then open it again. What you typed should still be there.
+- Dark mode, and a larger text size if you use one. Is anything hard to read or cut off?
+- The new icon on your Home Screen. Does it still look right that small?
