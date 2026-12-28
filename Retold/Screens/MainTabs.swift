@@ -23,7 +23,7 @@ struct MainTabs: View {
             }
             // An action, not a page: choosing it starts a recording and the choice goes back.
             Tab(AppCopy.recordTab, systemImage: "mic", value: Page.record) {
-                DesignTokens.canvas.ignoresSafeArea()
+                Rectangle().fill(DesignTokens.canvas).ignoresSafeArea()
             }
             Tab(AppCopy.libraryTitle, systemImage: "books.vertical", value: Page.library) {
                 LibraryView()

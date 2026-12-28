@@ -29,7 +29,8 @@ enum DesignTokens {
     static let wordsFontDesign: Font.Design = .serif
     /// Surfaces: a cream canvas under white paper; in the dark, deep navy under a lighter navy. List
     /// rows must be given `paper` (see `paperRows`), or the system's neutral grey shows in the dark.
-    static let canvas = Color("Canvas")
+    /// The canvas is cream or white, as chosen in Settings (`PageColor`).
+    static let canvas = CanvasStyle()
     static let paper = Color("Paper")
     static let hairline = Color("Hairline")
     /// Titles and the user's own words.
@@ -62,7 +63,7 @@ extension View {
     func paperPage() -> some View {
         self
             .scrollContentBackground(.hidden)
-            .background(DesignTokens.canvas.ignoresSafeArea())
+            .background(DesignTokens.canvas, ignoresSafeAreaEdges: .all)
     }
 
     /// BoardBound's Card: paper fill, hairline edge, the card radius.

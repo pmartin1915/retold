@@ -170,6 +170,10 @@ enum AppCopy {
     static let suggestionsToggle = "Suggestions"
     /// R7a: explanation of where suggestions are generated.
     static let suggestionsFootnote = "Suggestions are made on this iPhone."
+    static let pageColorTitle = "Background"
+    static let pageColorCream = "Cream"
+    static let pageColorWhite = "White"
+    static let pageColorFootnote = "Dark mode follows your iPhone."
 
     /// R7b: title shown for an episode whose title is not confirmed.
     static let untitled = "Untitled"
@@ -416,6 +420,7 @@ enum AppCopy {
         settingsTitle,
         suggestionsToggle,
         suggestionsFootnote,
+        pageColorTitle, pageColorCream, pageColorWhite, pageColorFootnote,
         untitled,
         placesTitle,
         themesTitle,
