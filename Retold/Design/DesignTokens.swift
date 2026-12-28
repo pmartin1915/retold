@@ -118,12 +118,15 @@ extension View {
                             .accessibilityAddTraits(.isHeader)
                     }
                 }
-                ToolbarItem(placement: .title) {
-                    Text(title)
-                        .font(.headline)
-                        .fontDesign(DesignTokens.wordsFontDesign)
-                        .foregroundStyle(DesignTokens.ink)
-                        .lineLimit(1)
+                // Only where the title is always small: beside a large title the bar shows both.
+                if !large {
+                    ToolbarItem(placement: .title) {
+                        Text(title)
+                            .font(.headline)
+                            .fontDesign(DesignTokens.wordsFontDesign)
+                            .foregroundStyle(DesignTokens.ink)
+                            .lineLimit(1)
+                    }
                 }
             }
     }
