@@ -97,8 +97,8 @@ struct RetoldApp: App {
     }
 }
 
-/// comeup run 2, V3 (Perry's pick; BoardBound BrandedSplash.tsx): the mark and name on the
-/// family-line accent while storage opens, instead of a bare spinner. No timed delay: it shows only
+/// comeup run 2, V3 (Perry's pick; BoardBound BrandedSplash.tsx): the mark and name
+/// while storage opens, instead of a bare spinner. No timed delay: it shows only
 /// as long as startServices() takes.
 private struct LaunchView: View {
     var body: some View {
@@ -107,10 +107,12 @@ private struct LaunchView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 88, height: 88)
-                .foregroundStyle(.tint)
+                .foregroundStyle(DesignTokens.ember)
                 .accessibilityHidden(true)
             Text(AppCopy.homeTitle)
                 .font(.largeTitle.bold())
+                .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
             ProgressView()
         }
     }
@@ -173,7 +175,7 @@ private struct RootView: View {
                     RecorderView(coordinator: coordinator)
                         .transition(.opacity)
                 case .idle, .blocked, .aborting:
-                    HomeView(coordinator: coordinator, autoPresentID: $autoPresentID, drafts: $drafts)
+                    MainTabs(coordinator: coordinator, autoPresentID: $autoPresentID, drafts: $drafts)
                         .transition(.opacity)
                 }
             }

@@ -15,6 +15,7 @@ struct RecorderView: View {
     @State private var runningSince: Date?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// R7b: the question this capture answers, fetched once on appear. Hidden when not found.
     @State private var answeringText: String?
 
@@ -47,44 +48,26 @@ struct RecorderView: View {
         return 4
     }
 
-    private var ringGlyph: RecordRing.Glyph {
-        if isStarting { return .dot }
-        if isStopping { return .spinner }
-        return .square
-    }
-
     var body: some View {
-        VStack(spacing: DesignTokens.Spacing.l) {
-            if coordinator.state.answering != nil {
-                VStack(spacing: DesignTokens.Spacing.xs) {
-                    Text(AppCopy.answeringLabel)
-                        .font(.footnote)
-                        .foregroundStyle(DesignTokens.soft)
-                    if let answeringText {
-                        Text(answeringText)
-                            .font(.title3)
-                            .fontDesign(DesignTokens.wordsFontDesign)
-                    }
-                    Text(AppCopy.reinstatement)
-                        .font(.footnote)
-                        .foregroundStyle(DesignTokens.soft)
-                }
-                .multilineTextAlignment(.center)
+        VStack(spacing: DesignTokens.Spacing.m) {
+            if coordinator.state.answering == nil {
+                Wordmark().frame(maxWidth: .infinity, alignment: .leading)
+            } else if dynamicTypeSize >= .xxLarge {
+                // A fixed window that scrolls: the question must not push the live words off the
+                // screen, and they (layoutPriority 1) must not squeeze the question to nothing.
+                ScrollView { answeringHeader }
+                    .frame(height: 125)
+                    .accessibilityIdentifier("answeringWindow")
+            } else {
+                answeringHeader
             }
-            // comeup run 3 (F2, Perry's pick; StoryCue's recording pill): the state in words on a
-            // fill that says "recording" at a glance, then the clock as the headline.
-            statusCapsule
-            // comeup run 5 (Perry's pick, BoardBound SaveStatusPill): audio and journal are written to
-            // disk as you record, so the screen says so while that is true.
-            if isRecording || isInterrupted {
-                Label(AppCopy.keptOnPhoneLabel, systemImage: "checkmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(DesignTokens.soft)
-                    .transition(.opacity)
-            }
+            // The state in words, then the clock as the headline.
+            statusLine
             TimelineView(.periodic(from: tickAnchor, by: 1)) { context in
                 Text(elapsed(at: context.date))
-                    .font(.largeTitle.monospacedDigit().weight(.semibold))
+                    .font(.largeTitle.monospacedDigit())
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    .foregroundStyle(DesignTokens.ink)
             }
             // comeup run 3: the live words fill the middle of the screen; only this child reads them.
             LiveTranscript(coordinator: coordinator)
@@ -103,22 +86,22 @@ struct RecorderView: View {
         .padding(.top, DesignTokens.Spacing.s)
         .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: phaseKey)
         .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: coordinator.lengthWarning)
-        // The ring is the screen's one primary action, in thumb reach; Resume joins it while paused.
+        // Stop is the screen's one primary action, in thumb reach; Resume joins it while paused.
         .primaryActionBar {
-            if isInterrupted {
-                Button {
-                    Task { @MainActor in coordinator.send(.tapResume) }
-                } label: {
-                    Label(AppCopy.resumeButton, systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
+            VStack(spacing: DesignTokens.Spacing.s) {
+                if isInterrupted {
+                    Button {
+                        Task { @MainActor in coordinator.send(.tapResume) }
+                    } label: {
+                        Label(AppCopy.resumeButton, systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .primaryAction()
                 }
-                .primaryAction()
+                stopControl
             }
-            // Stop is always available; while interrupted it still ends and saves the capture.
-            RecordRing(glyph: ringGlyph, label: AppCopy.stopButton) {
-                Task { @MainActor in coordinator.send(.tapStop) }
-            }
-            .disabled(isStopping || isStarting)
+            .frame(maxWidth: .infinity)
+            .background { pageFade }
         }
         .onAppear {
             loadAnsweringText()
@@ -138,41 +121,108 @@ struct RecorderView: View {
         }
     }
 
-    /// Recording: white on the recording red with a breathing dot. Other phases: neutral, in words.
-    @ViewBuilder
-    private var statusCapsule: some View {
-        if isRecording {
-            HStack(spacing: DesignTokens.Spacing.s) {
+    /// The words fade into the page above Stop. The system's own edge blur is only as wide as the
+    /// words, so it showed as a paler box.
+    private var pageFade: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [DesignTokens.canvas.opacity(0), DesignTokens.canvas], startPoint: .top, endPoint: .bottom)
+                .frame(height: DesignTokens.Spacing.l)
+            DesignTokens.canvas
+        }
+        .padding(.top, -DesignTokens.Spacing.l)
+        .padding(.horizontal, -DesignTokens.Spacing.l)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var answeringHeader: some View {
+        VStack(spacing: DesignTokens.Spacing.xs) {
+            // At the largest text sizes the question itself takes the space.
+            if !dynamicTypeSize.isAccessibilitySize {
+                Text(AppCopy.answeringLabel)
+                    .font(.footnote)
+                    .foregroundStyle(DesignTokens.soft)
+            }
+            if let answeringText {
+                Text(answeringText)
+                    .font(.title3)
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    .foregroundStyle(DesignTokens.ink)
+                    .accessibilityIdentifier("answeringQuestion")
+            }
+            Text(AppCopy.reinstatement)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .fixedSize(horizontal: false, vertical: true)   // whole lines, never "..."
+    }
+
+    private var statusLine: some View {
+        HStack(spacing: DesignTokens.Spacing.s) {
+            if isRecording {
                 Image(systemName: "circle.fill")
                     .font(.caption2)
                     .symbolEffect(.breathe.plain, options: .repeating, isActive: !reduceMotion)
                     .accessibilityHidden(true)
-                Text(AppCopy.recordingLabel)
+            } else if isInterrupted {
+                Image(systemName: "pause.fill")
+                    .accessibilityHidden(true)
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, DesignTokens.Spacing.m)
-            .padding(.vertical, DesignTokens.Spacing.s)
-            .background(DesignTokens.recordingFill, in: Capsule())
-            .accessibilityElement(children: .combine)
-        } else {
-            HStack(spacing: DesignTokens.Spacing.s) {
-                if isStarting || isStopping {
-                    // Engine spin-up or file finalizing: no audio is being captured right now.
-                    ProgressView()
-                        .controlSize(.small)
-                } else if isInterrupted {
-                    Image(systemName: "pause.fill")
-                        .accessibilityHidden(true)
+            Text(statusWord)
+        }
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(isRecording ? DesignTokens.ember : DesignTokens.soft)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Stop, in the lines where Record was. Only the disc and its word take a tap. A spinner means
+    /// no audio is being captured: the engine is starting or the file is being saved.
+    private var stopControl: some View {
+        VStack(spacing: DesignTokens.Spacing.xs) {
+            ZStack(alignment: .top) {
+                // Decoration gives way to the words at the largest text sizes.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    RibbonView(shape: Ribbon.resting, lines: 31)
+                        .frame(height: 140)
+                        .padding(.horizontal, -DesignTokens.Spacing.l)
                 }
-                Text(statusWord)
+                // Always available while recording or interrupted; either way it saves the capture.
+                Button {
+                    Task { @MainActor in coordinator.send(.tapStop) }
+                } label: {
+                    VStack(spacing: DesignTokens.Spacing.s) {
+                        Group {
+                            if isStarting || isStopping {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "stop.fill").font(.system(size: 34))
+                            }
+                        }
+                        .disc(92)
+                        .contentShape(Circle())
+                        Text(AppCopy.stopButton)
+                            .font(.headline)
+                            .foregroundStyle(DesignTokens.ember)
+                            .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel(AppCopy.stopButton)
+                .disabled(isStopping || isStarting)
+                .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 17)   // centres the 105 pt disc on the 140 pt band
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, DesignTokens.Spacing.m)
-            .padding(.vertical, DesignTokens.Spacing.s)
-            .background(.fill.tertiary, in: Capsule())
-            .accessibilityElement(children: .combine)
+            // Audio and journal are written to disk as you record, so the screen says so while true.
+            // Hidden, not removed, the rest of the time: Stop must not move under a thumb.
+            Text(AppCopy.keptOnPhoneLabel)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+                .multilineTextAlignment(.center)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)   // a small phone needs the room for the words
+                .opacity(isRecording || isInterrupted ? 1 : 0)
+                .accessibilityHidden(!(isRecording || isInterrupted))
         }
     }
 
@@ -234,14 +284,13 @@ private struct LiveTranscript: View {
                         .foregroundStyle(DesignTokens.soft)
                 }
             }
-            .font(.title3)
+            .font(.title2)
             .fontDesign(DesignTokens.wordsFontDesign)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DesignTokens.Spacing.l)
+            .padding(.vertical, DesignTokens.Spacing.s)
         }
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .scrollEdgeEffectHidden(true, for: .bottom)   // RecorderView.pageFade does this job
         .frame(maxHeight: .infinity)
-        // comeup run 4: a BoardBound paper card on the canvas.
-        .paperCard()
     }
 }

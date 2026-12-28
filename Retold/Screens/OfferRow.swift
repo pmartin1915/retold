@@ -14,6 +14,7 @@ struct OfferRow: View {
     @Environment(AudioPlayback.self) private var playback
     @Environment(CaptureCoordinator.self) private var coordinator
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var micBlocked = false
     @State private var saveFailed = false
@@ -22,14 +23,35 @@ struct OfferRow: View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
             // comeup run 3 (F1): questions in the serif face, as StoryCue sets them.
             Text(offer.question.text)
+                .font(.title3)
                 .fontDesign(DesignTokens.wordsFontDesign)
                 .foregroundStyle(DesignTokens.ink)
-            HStack {
+            // Side by side, or one above the other at the largest text sizes.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignTokens.Spacing.s))
+                : AnyLayout(HStackLayout(spacing: DesignTokens.Spacing.l))
+            layout {
                 // comeup run 2: 44 pt tap height (house style rule 4); the frame sits inside the label.
                 Button {
                     answerNow()
                 } label: {
-                    Text(AppCopy.answerNow).frame(minHeight: 44).contentShape(Rectangle())
+                    // A plain stack: a List gives a Label a fixed icon column, which cut the words
+                    // off at the largest text sizes. There the words take the whole width.
+                    HStack(spacing: DesignTokens.Spacing.s) {
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Image(systemName: "mic").accessibilityHidden(true)
+                        }
+                        Text(AppCopy.answerNow)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, DesignTokens.Spacing.l)
+                    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? DesignTokens.Spacing.s : 0)
+                    .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                    .background(DesignTokens.action, in: RoundedRectangle(cornerRadius: 22))
+                    .contentShape(RoundedRectangle(cornerRadius: 22))
                 }
                 // .dontRemember does nothing on broad.open (Question.record), as on the confirm screen.
                 if canSetAside, offer.question.templateID != "broad.open" {
@@ -87,34 +109,37 @@ struct OfferRow: View {
     }
 }
 
-/// A `Section(questionsHeader)` with one OfferRow per offer, in the engine's queue order.
-/// Omitted when the queue is empty.
+/// One question on its own quiet card.
+struct QuestionCard: View {
+    let offer: EngineOffer
+    let target: OfferTarget
+    var onSetAside: () -> Void = {}
+
+    var body: some View {
+        OfferRow(offer: offer, target: target, onSetAside: onSetAside)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DesignTokens.Spacing.l)
+            .background(DesignTokens.wash, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
+    }
+}
+
+/// A page's questions, in the engine's queue order: the first on a card, the rest folded under it.
+/// Rows for a flat List; nothing when the queue is empty.
 struct OfferSection: View {
     let offers: [EngineOffer]
     let target: OfferTarget
-    /// comeup run 3 (C13): under a page's stories, the questions fold into one counted row, as on
-    /// the story page (run 2, V5). Unfolded on a page with no stories, where they are the content.
-    var folded = false
 
     var body: some View {
-        if !offers.isEmpty {
-            if folded {
-                Section {
-                    DisclosureGroup("\(AppCopy.questionsHeader) (\(offers.count))") {
-                        rows
+        if let first = offers.first {
+            QuestionCard(offer: first, target: target)
+                .listRowSeparator(.hidden)
+            if offers.count > 1 {
+                DisclosureGroup(AppCopy.moreQuestions) {
+                    ForEach(Array(offers.dropFirst().enumerated()), id: \.offset) { _, offer in
+                        OfferRow(offer: offer, target: target)
                     }
                 }
-            } else {
-                EyebrowSection(AppCopy.questionsHeader) {
-                    rows
-                }
             }
-        }
-    }
-
-    private var rows: some View {
-        ForEach(Array(offers.enumerated()), id: \.offset) { _, offer in
-            OfferRow(offer: offer, target: target)
         }
     }
 }

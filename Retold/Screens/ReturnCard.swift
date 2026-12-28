@@ -91,16 +91,10 @@ struct ReturnCard: View {
     @ViewBuilder
     private func question(_ offer: EngineOffer, about title: String, target: OfferTarget) -> some View {
         header(AppCopy.returnQuestionHeader, symbol: "bubble.left")
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(DesignTokens.soft)
-            OfferRow(offer: offer, target: target, onSetAside: setAside)
-                .font(.title3)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DesignTokens.Spacing.l)
-        .background(DesignTokens.wash, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
+        Text(title)
+            .font(.subheadline)
+            .foregroundStyle(DesignTokens.soft)
+        QuestionCard(offer: offer, target: target, onSetAside: setAside)
     }
 
     private var notTodayButton: some View {

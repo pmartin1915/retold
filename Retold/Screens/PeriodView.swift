@@ -17,15 +17,14 @@ struct PeriodView: View {
                 List {
                     Group {
                         // comeup run 3 (C13): the stories first, then the questions.
-                        Section {
-                            ForEach(period.episodes.newestFirst()) { episode in
-                                EpisodeRow(episode: episode)
-                            }
+                        ForEach(period.episodes.newestFirst()) { episode in
+                            EpisodeRow(episode: episode, showsPeriod: false)
                         }
-                        OfferSection(offers: offers, target: .period(period), folded: !period.episodes.isEmpty)
+                        OfferSection(offers: offers, target: .period(period))
                     }
-                    .paperRows()
+                    .flatRows()
                 }
+                .listStyle(.plain)
             }
         }
         .paperPage()

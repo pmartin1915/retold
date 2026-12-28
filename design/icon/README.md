@@ -1,4 +1,5 @@
-App icon: the family-line replay loop around three voice bars, terracotta `#E07A50` on house ink `#16211C` (Perry, 2026-10-21).
+App icon: the record button in the lines of a voice, red on navy `#153F60` (Perry, 2026-12-27). It replaced the terracotta replay loop.
+The small mark inside the app (`RetoldMark`) is `brand/marks/apps/retold-small.svg`.
 Source of truth is `brand/marks/apps/retold.svg`; generate with `node scripts/gen-icons.mjs --app retold` in the brand repo and copy
 `dist/icons/apps/retold/ios/AppIcon.appiconset/Icon-ios-marketing-1024x1024@1x.png` to `Retold/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
 (1024x1024 RGB, no alpha; App Store rejects alpha).

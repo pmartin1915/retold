@@ -92,7 +92,7 @@ struct ThreadView: View {
 }
 
 /// Left-to-right wrapping, like text.
-private struct WordFlow: Layout {
+struct WordFlow: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

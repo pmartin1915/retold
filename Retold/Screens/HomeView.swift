@@ -7,11 +7,11 @@ struct HomeView: View {
     /// Filing sheets closed before File it, kept until the app quits so a swipe loses nothing. Held
     /// by RootView: Home is rebuilt after every recording.
     @Binding var drafts: [UUID: ConfirmDraft]
+    let startRecording: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(AudioPlayback.self) private var playback
-    @Environment(\.openURL) private var openURL
     @Query(
         filter: #Predicate<Capture> { $0.episode == nil },
         sort: [SortDescriptor(\Capture.createdAt, order: .reverse)]
@@ -28,8 +28,7 @@ struct HomeView: View {
     // The id, never a Capture: reading a property of a deleted SwiftData model can trap.
     @State private var pendingDeleteID: UUID?
     @State private var deleteFailed = false
-    @State private var micBlocked = false
-    @State private var heroIsAway = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .largeTitle) private var greetingSize: CGFloat = 44
     @State private var isSetUp = false
     /// Today's old recording or question, if any.
@@ -47,116 +46,49 @@ struct HomeView: View {
     /// comeup run 5 (Perry's pick; BoardBound TodayTour): shown once, on an empty library.
     @AppStorage("retold.tour.done") private var tourDone = false
 
-    private var sections: [TimelineSection] {
-        Timeline.sections(
-            periods: periods.map { PeriodRef(id: $0.id, title: $0.title, sortOrder: $0.sortOrder) },
-            episodes: episodes.map { TimelineEpisode(id: $0.id, periodID: $0.period?.id, createdAt: $0.createdAt) }
-        )
-    }
-
     var body: some View {
-        let sections = self.sections
         let periodsByID = Dictionary(periods.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let episodesByID = Dictionary(episodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         NavigationStack {
             List {
-                // 2026-12-27 (Perry's pick): Home opens by asking, with Record in the lines.
-                Section {
+                Group {
                     recordHero
-                        .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                }
-                // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable recording,
-                // one tap from the confirm sheet, above the full Unfiled list.
-                if showResume, let resumable = unfiledCaptures.first(where: isFileable) {
-                    Section {
+                    // comeup run 5 (Perry's pick; BoardBound's resume card): the newest fileable
+                    // recording, one tap from the confirm sheet, above the full Unfiled list.
+                    if showResume, let resumable = unfiledCaptures.first(where: isFileable) {
                         resumeCard(resumable)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
                     }
-                }
-                if showTour {
-                    Section {
+                    if showTour {
                         tourCard
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
                     }
-                }
-                if let returning {
-                    Section {
+                    if let returning {
                         returnCard(returning, periodsByID: periodsByID, episodesByID: episodesByID)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
                     }
-                }
-                if !unfiledCaptures.isEmpty {
-                    EyebrowSection(AppCopy.unfiledHeader) {
-                        ForEach(unfiledCaptures) { capture in
-                            unfiledRow(capture)
-                                // Not a full swipe: a full swipe must never delete without the dialog.
-                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                    Button(AppCopy.deleteAction, role: .destructive) { pendingDeleteID = capture.id }
-                                }
-                        }
-                    }
-                }
-                // comeup run 2: an empty library says what will appear here (house style rule 12).
-                // Periods stay below it: an empty period's page is where its opener lives.
-                if unfiledCaptures.isEmpty && episodes.isEmpty {
-                    Section {
+                    // comeup run 2: an empty library says what will appear here (house style rule 12).
+                    if unfiledCaptures.isEmpty && episodes.isEmpty {
                         ContentUnavailableView {
                             Label(AppCopy.homeEmptyTitle, systemImage: "waveform")
                         } description: {
                             Text(AppCopy.homeEmptyMessage)
                         }
-                        .paperRows()
+                    }
+                    if !unfiledCaptures.isEmpty {
+                        FlatHeader(AppCopy.unfiledHeader)
                     }
                 }
-                // One life, one line (2026-12-27, Perry's pick). Still keyed by period (comeup run 3,
-                // C2), so a filed story moves its row, not every section.
-                Section {
-                    ForEach(Array(sections.enumerated()), id: \.element.period?.id) { index, section in
-                        let stretch: LifeRail.Stretch = section.episodeIDs.isEmpty ? .open : .told
-                        let isLast = index == sections.count - 1
-                        if let ref = section.period {
-                            if let period = periodsByID[ref.id] {
-                                NavigationLink(destination: PeriodView(period: period)) {
-                                    periodHeader(ref.title, isEmpty: section.episodeIDs.isEmpty)
-                                }
-                                .onLifeLine(LifeRail(
-                                    above: index == 0 ? nil : railStretch(sections[index - 1]),
-                                    below: isLast && section.episodeIDs.isEmpty ? nil : stretch,
-                                    knot: stretch))
-                            }
-                        } else {
-                            // Stories in no period are not on the line.
-                            periodHeader(AppCopy.noPeriod, isEmpty: false)
-                                .onLifeLine(LifeRail())
+                .flatRows()
+                .listRowSeparator(.hidden)
+                ForEach(unfiledCaptures) { capture in
+                    unfiledRow(capture)
+                        .flatRows()
+                        // Not a full swipe: a full swipe must never delete without the dialog.
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(AppCopy.deleteAction, role: .destructive) { pendingDeleteID = capture.id }
                         }
-                        ForEach(section.episodeIDs, id: \.self) { id in
-                            if let episode = episodesByID[id] {
-                                EpisodeRow(episode: episode)
-                                    .padding(DesignTokens.Spacing.m)
-                                    .paperCard()
-                                    .padding(.bottom, DesignTokens.Spacing.s)
-                                    .onLifeLine(LifeRail(
-                                        above: section.period == nil ? nil : .told,
-                                        below: section.period == nil ? nil : .told))
-                            }
-                        }
-                    }
-                }
-                // comeup run 2: browse links come after the user's own stories, not above them.
-                EyebrowSection(AppCopy.browseHeader) {
-                    NavigationLink(AppCopy.peopleHeader, destination: PeopleView())
-                    NavigationLink(AppCopy.placesTitle, destination: PlacesView())
-                    NavigationLink(AppCopy.themesTitle, destination: ThemesView())
-                    NavigationLink(AppCopy.periodsTitle, destination: PeriodsView())
-                    NavigationLink(AppCopy.setAsideTitle, destination: SetAsideView())
                 }
             }
-            .listSectionSpacing(.compact)
+            .listStyle(.plain)
             .paperPage()
             // Also on the way back from a page, where a question may have been answered or set aside.
             // The first time, the outer onAppear does it, after seeding and attaching.
@@ -168,18 +100,12 @@ struct HomeView: View {
             .onChange(of: listening) { _, now in
                 if now == nil { playback.pause() }
             }
-            .wordsTitle(AppCopy.homeTitle, large: false)
+            .navigationTitle(AppCopy.homeTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             .toolbar {
-                // The big button scrolls away with the page; recording stays one tap off.
-                if heroIsAway {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: startRecording) {
-                            Image(systemName: "mic.fill")
-                                .accessibilityLabel(AppCopy.recordButton)
-                        }
-                        .tint(DesignTokens.ember)
-                    }
-                }
+                ToolbarItem(placement: .topBarLeading) { Wordmark() }
+                    .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showingSettings = true
@@ -249,14 +175,6 @@ struct HomeView: View {
         .alert(AppCopy.deleteFailed, isPresented: $deleteFailed) {
             Button(AppCopy.okButton, role: .cancel) {}
         }
-        .alert(AppCopy.startFailedTitle, isPresented: Binding(
-            get: { coordinator.startFailure != nil },
-            set: { if !$0 { coordinator.clearStartFailure() } }
-        )) {
-            Button(AppCopy.okButton, role: .cancel) {}
-        } message: {
-            Text(StartFailure.message(for: coordinator.startFailure ?? ""))
-        }
         .alert(AppCopy.betterTranscriptsTitle, isPresented: $showingWhisperOffer) {
             Button(AppCopy.downloadOnWiFi) { WhisperModelManager.shared.requestDownload() }
             Button(AppCopy.notNow, role: .cancel) {}
@@ -265,16 +183,6 @@ struct HomeView: View {
         }
         .onChange(of: selectedCapture) { _, newValue in
             if newValue == nil { considerWhisperOffer() }
-        }
-        .alert(AppCopy.micBlockedTitle, isPresented: $micBlocked) {
-            Button(AppCopy.openSettings) {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(url)
-                }
-            }
-            Button(AppCopy.cancelButton, role: .cancel) {}
-        } message: {
-            Text(AppCopy.micDenied)
         }
         .onAppear {
             // Order matters: seed periods, then attach answers, then auto-present. Home is created
@@ -302,10 +210,6 @@ struct HomeView: View {
                 refreshReturn()   // the day may have changed while Retold was in the background
             }
         }
-    }
-
-    private func railStretch(_ section: TimelineSection) -> LifeRail.Stretch {
-        section.episodeIDs.isEmpty ? .open : .told
     }
 
     // MARK: - What comes back today
@@ -397,18 +301,12 @@ struct HomeView: View {
             ZStack(alignment: .top) {
                 RibbonView(shape: Ribbon.resting, lines: 31)
                     .frame(height: 176)
-                    // The row ends at the page margin: fade there, or the lines look cut off.
-                    .mask(LinearGradient(
-                        stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
-                                .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
-                        startPoint: .leading, endPoint: .trailing))
                 Button(action: startRecording) {
                     VStack(spacing: DesignTokens.Spacing.l) {
                         Image(systemName: "mic")
                             .font(.system(size: 38))
                             .disc(100)
                             .contentShape(Circle())
-                            .onScrollVisibilityChange(threshold: 0.3) { heroIsAway = !$0 }
                         Text(AppCopy.tapToRecord)
                             .font(.headline)
                             .foregroundStyle(DesignTokens.ember)
@@ -490,34 +388,6 @@ struct HomeView: View {
         AccessibilityNotification.Announcement("\(AppCopy.filedLabel): \(title)").post()
     }
 
-    private func periodHeader(_ title: String, isEmpty: Bool) -> some View {
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-            Text(title)
-                .font(.title2)
-                .fontDesign(DesignTokens.wordsFontDesign)
-                .foregroundStyle(DesignTokens.ink)
-            if isEmpty {
-                Text(AppCopy.noStoriesYet)
-                    .font(.subheadline)
-                    .foregroundStyle(DesignTokens.soft)
-            }
-        }
-        .padding(.vertical, DesignTokens.Spacing.m)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func startRecording() {
-        // Stop playback (deactivating) before the capture starts, while the phase is .idle.
-        playback.stop()
-        Task { @MainActor in
-            await coordinator.startCapture(answering: nil)
-            // A denied microphone used to do nothing visible.
-            if case .blocked = coordinator.state.phase, coordinator.state.permission == .denied {
-                micBlocked = true
-            }
-        }
-    }
-
     @ViewBuilder
     private func unfiledRow(_ capture: Capture) -> some View {
         let state = ConfirmDraft.unfiledRow(
@@ -538,7 +408,7 @@ struct HomeView: View {
             Button {
                 present(capture)
             } label: {
-                captureRow(capture, detail: excerpt)
+                captureRow(capture, detail: "\u{201C}\(excerpt)\u{201D}")
             }
             .buttonStyle(.pressable)
         case .noTranscript:
@@ -552,13 +422,27 @@ struct HomeView: View {
     }
 
     private func captureRow(_ capture: Capture, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-            Text(capture.createdAt.formatted(date: .abbreviated, time: .shortened))
-            Text(detail)
+        HStack(spacing: DesignTokens.Spacing.m) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                VoicePrintTile(captureID: capture.id, isUnfiled: true)
+            }
+            VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                Text(detail)
+                    .font(.title3)
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    .foregroundStyle(DesignTokens.ink)
+                    .lineLimit(2)
+                Text("\(capture.createdAt.formatted(date: .abbreviated, time: .shortened)) \u{00B7} \(ExportManifest.formatClock(capture.duration))")
+                    .font(.subheadline)
+                    .foregroundStyle(DesignTokens.soft)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(DesignTokens.soft)
-                .lineLimit(2)
+                .accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 
@@ -657,23 +541,24 @@ struct PlayPauseButton: View {
     }
 }
 
-/// One episode in a list (R7b section 7.2), reused by the period, person and place pages.
+/// One episode in a list (R7b section 7.2), reused by the library and the period, person and place
+/// pages: its print, its title, and where and when it belongs.
 struct EpisodeRow: View {
     let episode: Episode
+    /// False on a period's own page.
+    var showsPeriod = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var firstCapture: Capture? {
-        episode.captures.min { (a: Capture, b: Capture) -> Bool in
-            (a.createdAt, a.id.uuidString) < (b.createdAt, b.id.uuidString)
-        }
-    }
-
     var body: some View {
         let facts = EpisodeFacts(episode: episode)
+        let capture = episode.firstCapture
+        let detail = [showsPeriod ? facts.period?.title : nil, facts.whenDisplay,
+                      capture.map { ExportManifest.formatClock($0.duration) }]
+            .compactMap { $0 }.joined(separator: " \u{00B7} ")
         NavigationLink(destination: EpisodeView(episode: episode)) {
             HStack(spacing: DesignTokens.Spacing.m) {
-                if let capture = firstCapture, !dynamicTypeSize.isAccessibilitySize {
+                if let capture, !dynamicTypeSize.isAccessibilitySize {
                     VoicePrintTile(captureID: capture.id)
                 }
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
@@ -682,25 +567,21 @@ struct EpisodeRow: View {
                         .font(.title3)
                         .fontDesign(DesignTokens.wordsFontDesign)
                         .foregroundStyle(DesignTokens.ink)
-                    // Verbatim user words, the same line the export prints; not a Confirmable.
-                    if !episode.excerpt.isEmpty {
-                        Text(episode.excerpt)
-                            .font(.subheadline)
-                            .fontDesign(DesignTokens.wordsFontDesign)
-                            .foregroundStyle(DesignTokens.soft)
-                            .lineLimit(1)
-                    }
-                    if let when = facts.whenDisplay {
-                        Text(when)
-                            .font(.subheadline)
-                            .foregroundStyle(DesignTokens.soft)
-                    }
-                }
-                Spacer()
-                if let capture = firstCapture {
-                    PlayPauseButton(captureID: capture.id)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(DesignTokens.soft)
                 }
             }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+extension Episode {
+    /// The first telling, by `(createdAt, id.uuidString)`.
+    var firstCapture: Capture? {
+        captures.min { (a: Capture, b: Capture) -> Bool in
+            (a.createdAt, a.id.uuidString) < (b.createdAt, b.id.uuidString)
         }
     }
 }
