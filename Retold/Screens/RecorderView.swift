@@ -47,15 +47,11 @@ struct RecorderView: View {
         return 4
     }
 
-    private var ringGlyph: RecordRing.Glyph {
-        if isStarting { return .dot }
-        if isStopping { return .spinner }
-        return .square
-    }
-
     var body: some View {
-        VStack(spacing: DesignTokens.Spacing.l) {
-            if coordinator.state.answering != nil {
+        VStack(spacing: DesignTokens.Spacing.m) {
+            if coordinator.state.answering == nil {
+                Wordmark().frame(maxWidth: .infinity, alignment: .leading)
+            } else {
                 VStack(spacing: DesignTokens.Spacing.xs) {
                     Text(AppCopy.answeringLabel)
                         .font(.footnote)
@@ -71,20 +67,13 @@ struct RecorderView: View {
                 }
                 .multilineTextAlignment(.center)
             }
-            // comeup run 3 (F2, Perry's pick; StoryCue's recording pill): the state in words on a
-            // fill that says "recording" at a glance, then the clock as the headline.
-            statusCapsule
-            // comeup run 5 (Perry's pick, BoardBound SaveStatusPill): audio and journal are written to
-            // disk as you record, so the screen says so while that is true.
-            if isRecording || isInterrupted {
-                Label(AppCopy.keptOnPhoneLabel, systemImage: "checkmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(DesignTokens.soft)
-                    .transition(.opacity)
-            }
+            // The state in words, then the clock as the headline.
+            statusLine
             TimelineView(.periodic(from: tickAnchor, by: 1)) { context in
                 Text(elapsed(at: context.date))
-                    .font(.largeTitle.monospacedDigit().weight(.semibold))
+                    .font(.largeTitle.monospacedDigit())
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    .foregroundStyle(DesignTokens.ink)
             }
             // comeup run 3: the live words fill the middle of the screen; only this child reads them.
             LiveTranscript(coordinator: coordinator)
@@ -103,7 +92,7 @@ struct RecorderView: View {
         .padding(.top, DesignTokens.Spacing.s)
         .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: phaseKey)
         .animation(reduceMotion ? nil : DesignTokens.Motion.fade, value: coordinator.lengthWarning)
-        // The ring is the screen's one primary action, in thumb reach; Resume joins it while paused.
+        // Stop is the screen's one primary action, in thumb reach; Resume joins it while paused.
         .primaryActionBar {
             if isInterrupted {
                 Button {
@@ -114,11 +103,7 @@ struct RecorderView: View {
                 }
                 .primaryAction()
             }
-            // Stop is always available; while interrupted it still ends and saves the capture.
-            RecordRing(glyph: ringGlyph, label: AppCopy.stopButton) {
-                Task { @MainActor in coordinator.send(.tapStop) }
-            }
-            .disabled(isStopping || isStarting)
+            stopControl
         }
         .onAppear {
             loadAnsweringText()
@@ -138,41 +123,63 @@ struct RecorderView: View {
         }
     }
 
-    /// Recording: white on the recording red with a breathing dot. Other phases: neutral, in words.
-    @ViewBuilder
-    private var statusCapsule: some View {
-        if isRecording {
-            HStack(spacing: DesignTokens.Spacing.s) {
+    private var statusLine: some View {
+        HStack(spacing: DesignTokens.Spacing.s) {
+            if isRecording {
                 Image(systemName: "circle.fill")
                     .font(.caption2)
                     .symbolEffect(.breathe.plain, options: .repeating, isActive: !reduceMotion)
                     .accessibilityHidden(true)
-                Text(AppCopy.recordingLabel)
+            } else if isInterrupted {
+                Image(systemName: "pause.fill")
+                    .accessibilityHidden(true)
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, DesignTokens.Spacing.m)
-            .padding(.vertical, DesignTokens.Spacing.s)
-            .background(DesignTokens.recordingFill, in: Capsule())
-            .accessibilityElement(children: .combine)
-        } else {
-            HStack(spacing: DesignTokens.Spacing.s) {
-                if isStarting || isStopping {
-                    // Engine spin-up or file finalizing: no audio is being captured right now.
-                    ProgressView()
-                        .controlSize(.small)
-                } else if isInterrupted {
-                    Image(systemName: "pause.fill")
-                        .accessibilityHidden(true)
+            Text(statusWord)
+        }
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(isRecording ? DesignTokens.ember : DesignTokens.soft)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Stop, in the lines where Record was. Only the disc and its word take a tap. A spinner means
+    /// no audio is being captured: the engine is starting or the file is being saved.
+    private var stopControl: some View {
+        VStack(spacing: DesignTokens.Spacing.xs) {
+            ZStack(alignment: .top) {
+                RibbonView(shape: Ribbon.resting, lines: 31)
+                    .frame(height: 140)
+                    .padding(.horizontal, -DesignTokens.Spacing.l)
+                // Always available while recording or interrupted; either way it saves the capture.
+                Button {
+                    Task { @MainActor in coordinator.send(.tapStop) }
+                } label: {
+                    VStack(spacing: DesignTokens.Spacing.s) {
+                        Group {
+                            if isStarting || isStopping {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "stop.fill").font(.system(size: 34))
+                            }
+                        }
+                        .disc(92)
+                        .contentShape(Circle())
+                        Text(AppCopy.stopButton)
+                            .font(.headline)
+                            .foregroundStyle(DesignTokens.ember)
+                            .contentShape(Rectangle())
+                    }
                 }
-                Text(statusWord)
+                .buttonStyle(.pressable)
+                .accessibilityLabel(AppCopy.stopButton)
+                .disabled(isStopping || isStarting)
+                .padding(.top, 17)   // centres the 105 pt disc on the 140 pt band
             }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, DesignTokens.Spacing.m)
-            .padding(.vertical, DesignTokens.Spacing.s)
-            .background(.fill.tertiary, in: Capsule())
-            .accessibilityElement(children: .combine)
+            // Audio and journal are written to disk as you record, so the screen says so while true.
+            Text(AppCopy.keptOnPhoneLabel)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+                .opacity(isRecording || isInterrupted ? 1 : 0)
+                .accessibilityHidden(!(isRecording || isInterrupted))
         }
     }
 
@@ -234,14 +241,12 @@ private struct LiveTranscript: View {
                         .foregroundStyle(DesignTokens.soft)
                 }
             }
-            .font(.title3)
+            .font(.title2)
             .fontDesign(DesignTokens.wordsFontDesign)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DesignTokens.Spacing.l)
+            .padding(.vertical, DesignTokens.Spacing.s)
         }
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .frame(maxHeight: .infinity)
-        // comeup run 4: a BoardBound paper card on the canvas.
-        .paperCard()
     }
 }

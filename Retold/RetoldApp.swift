@@ -173,7 +173,7 @@ private struct RootView: View {
                     RecorderView(coordinator: coordinator)
                         .transition(.opacity)
                 case .idle, .blocked, .aborting:
-                    HomeView(coordinator: coordinator, autoPresentID: $autoPresentID, drafts: $drafts)
+                    MainTabs(coordinator: coordinator, autoPresentID: $autoPresentID, drafts: $drafts)
                         .transition(.opacity)
                 }
             }

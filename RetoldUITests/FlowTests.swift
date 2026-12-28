@@ -64,18 +64,7 @@ final class FlowTests: XCTestCase {
         app.launchArguments = ["-RetoldDemo"]
         app.launch()
 
-        let story = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Summers at the lake house")).firstMatch
-        _ = story.waitForExistence(timeout: 10)
-        for _ in 0..<6 where !(story.exists && story.isHittable) {
-            app.swipeUp()
-        }
-        guard story.exists, story.isHittable else {
-            XCTFail("Demo story row not reachable")
-            return
-        }
-        story.tap()
-        settle(1.0)
+        guard openStory(app) else { return }
         attach(app, named: "check-story-order")
 
         let play = app.buttons["Play"].firstMatch
@@ -86,28 +75,32 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-playback-failed")
     }
 
-    /// V5 (Perry's pick): the story page folds its questions into one "Questions (n)" row under the
-    /// recordings; opening it shows the offers.
-    func testStoryQuestionsFoldIntoOneRow() {
+    /// A story page shows one question on a card, ready to answer, and folds the rest under it.
+    func testStoryShowsOneQuestionAndFoldsTheRest() {
         let app = XCUIApplication()
         app.launchArguments = ["-RetoldDemo"]
         app.launch()
-        guard openStory(in: app) else { return }
+        guard openStory(app) else { return }
 
-        let folded = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Questions (")).firstMatch
-        // Below the recordings, so on a long story it is built only once scrolled near.
-        for _ in 0..<4 where !(folded.waitForExistence(timeout: 2) && folded.isHittable) { app.swipeUp() }
-        XCTAssertTrue(folded.exists, "No folded Questions row on the story page")
-        XCTAssertFalse(app.buttons["Answer now"].exists, "Questions are not folded")
-        folded.tap()
-        // The list is lazy: opened offer rows below the fold exist only once scrolled into view.
-        let answer = app.buttons["Answer now"].firstMatch
-        for _ in 0..<4 {
-            if answer.waitForExistence(timeout: 2) { break }
-            app.collectionViews.firstMatch.swipeUp()
+        // The list is lazy: rows below the fold exist only once scrolled into view.
+        let more = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "More questions")).firstMatch
+        for _ in 0..<6 where !(more.waitForExistence(timeout: 1) && more.isHittable) { app.swipeUp() }
+        guard more.exists, more.isHittable else {
+            XCTFail("No More questions row on the story page")
+            return
         }
-        XCTAssertTrue(answer.waitForExistence(timeout: 2), "Questions did not open")
+        let answers = app.buttons.matching(NSPredicate(format: "label == %@", "Answer now"))
+        XCTAssertEqual(answers.count, 1, "The page should show one question before More questions is opened")
+        settle(0.5)
+        attach(app, named: "check-story-question")
+        more.tap()
+        for _ in 0..<4 {
+            if answers.count > 1 { break }
+            app.collectionViews.firstMatch.swipeUp()
+            settle(0.5)
+        }
+        XCTAssertGreaterThan(answers.count, 1, "More questions did not open")
         settle(1.0)
         attach(app, named: "check-story-questions-open")
     }
@@ -190,16 +183,20 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(app.pickerWheels.firstMatch.exists, "Wheel still shown after Set")
         attach(app, named: "check-when-locked")
         app.buttons["File it"].firstMatch.tap()
+        // The filed story leaves Home for the Library, under no period.
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 5), "No Library tab")
+        settle(1.0)
+        app.tabBars.buttons["Library"].tap()
         let filedAge = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Age 12")).firstMatch
-        // Home's list is lazy and the new story may land below the fold: scroll until it appears.
+        // The list is lazy and the new story may land below the fold: scroll until it appears.
         _ = filedAge.waitForExistence(timeout: 4)
         for _ in 0..<8 where !filedAge.exists {
             app.swipeUp()
             _ = filedAge.waitForExistence(timeout: 1)
         }
         attach(app, named: "check-age-filed")
-        XCTAssertTrue(filedAge.exists, "Home row does not show the filed age")
+        XCTAssertTrue(filedAge.exists, "Library row does not show the filed age")
     }
 
     /// Dark mode (comeup run 3): Home, the recorder and a story page in the dark palette, so the
@@ -222,7 +219,7 @@ final class FlowTests: XCTestCase {
         stopButton.tap()
         XCTAssertTrue(recordButton.waitForExistence(timeout: 10), "Stop did not return Home")
 
-        guard openStory(in: app) else { return }
+        guard openStory(app) else { return }
         attach(app, named: "check-dark-story")
     }
 
@@ -288,19 +285,36 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(away.waitForExistence(timeout: 5), "Return card has no Not today")
         away.tap()
         XCTAssertTrue(hear.waitForNonExistence(timeout: 5), "Not today left the card on Home")
-        // The same recording's row is on screen now, and its button says whether it still plays.
-        let row = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "The treehouse we built")).firstMatch
-        XCTAssertTrue(row.isHittable, "The recording's row is not on screen")
-        XCTAssertTrue(app.buttons["Play"].firstMatch.exists, "No play buttons on Home")
+        attach(app, named: "check-home-short")
+        // The same recording's own page says whether it still plays.
+        guard openStory(named: "The treehouse we built", in: "Early childhood", app) else { return }
+        XCTAssertTrue(app.buttons["Play"].firstMatch.waitForExistence(timeout: 5), "No play button on the story")
         XCTAssertFalse(app.buttons["Pause"].exists, "Still playing after leaving the listening page")
-        attach(app, named: "check-life-line")
-        app.swipeUp()
+    }
+
+    /// The three tabs (Astra's layout): Library opens its shelves, and Record starts at once from there.
+    func testTabsReachLibraryAndRecord() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo"]
+        app.launch()
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10), "No Library tab")
+        library.tap()
+        XCTAssertTrue(row("Early childhood", in: app).waitForExistence(timeout: 5), "Library shows no periods")
         settle(1.0)
-        // The big button has scrolled away, so recording moves to the top bar.
-        XCTAssertTrue(app.navigationBars.buttons["Record a memory"].firstMatch.waitForExistence(timeout: 3),
-                      "Record is out of reach once Home is scrolled")
-        attach(app, named: "check-life-line-gaps")
+        attach(app, named: "check-library")
+        for shelf in ["People", "Places"] {
+            app.buttons[shelf].firstMatch.tap()
+            settle(0.7)
+            attach(app, named: "check-library-\(shelf.lowercased())")
+        }
+        XCTAssertTrue(row("the lake house", in: app).exists, "Places shows no place")
+        app.tabBars.buttons["Record"].tap()
+        let stop = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "The Record tab did not start a recording")
+        settle(1.0)
+        stop.tap()
+        XCTAssertTrue(app.buttons["Record a memory"].firstMatch.waitForExistence(timeout: 10), "Stop did not return Home")
     }
 
     /// 2026-12-27: pick your own words in a line, get a question about them, and answer it aloud.
@@ -308,7 +322,7 @@ final class FlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-RetoldDemo"]
         app.launch()
-        guard openStory(in: app) else { return }
+        guard openStory(app) else { return }
         let more = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Say more: and the porch door")).firstMatch
         for _ in 0..<4 where !(more.exists && more.isHittable) { app.swipeUp() }
         guard more.exists, more.isHittable else {
@@ -332,19 +346,37 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-say-more-recorder")
     }
 
-    /// Opens the demo story "Summers at the lake house" from Home.
-    private func openStory(in app: XCUIApplication) -> Bool {
-        let story = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Summers at the lake house")).firstMatch
-        _ = story.waitForExistence(timeout: 10)
-        for _ in 0..<6 where !(story.exists && story.isHittable) {
-            app.swipeUp()
-        }
-        guard story.exists, story.isHittable else {
-            XCTFail("Demo story row not reachable")
+    private func row(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Opens a demo story from the Library: its period, then its row.
+    private func openStory(
+        named title: String = "Summers at the lake house", in period: String = "Primary school", _ app: XCUIApplication
+    ) -> Bool {
+        let library = app.tabBars.buttons["Library"]
+        guard library.waitForExistence(timeout: 10) else {
+            XCTFail("No Library tab")
             return false
         }
-        story.tap()
+        library.tap()
+        let shelf = row(period, in: app)
+        guard shelf.waitForExistence(timeout: 5) else {
+            XCTFail("\(period) is not in the Library")
+            return false
+        }
+        shelf.tap()
+        // On the period's page only: the Library's row names the story too.
+        guard app.navigationBars[period].firstMatch.waitForExistence(timeout: 5) else {
+            XCTFail("\(period) did not open")
+            return false
+        }
+        settle(0.7)
+        row(title, in: app).tap()
+        guard app.staticTexts["storyTitle"].firstMatch.waitForExistence(timeout: 5) else {
+            XCTFail("\(title) did not open")
+            return false
+        }
         settle(1.0)
         return true
     }

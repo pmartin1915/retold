@@ -22,14 +22,21 @@ struct OfferRow: View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
             // comeup run 3 (F1): questions in the serif face, as StoryCue sets them.
             Text(offer.question.text)
+                .font(.title3)
                 .fontDesign(DesignTokens.wordsFontDesign)
                 .foregroundStyle(DesignTokens.ink)
-            HStack {
+            HStack(spacing: DesignTokens.Spacing.l) {
                 // comeup run 2: 44 pt tap height (house style rule 4); the frame sits inside the label.
                 Button {
                     answerNow()
                 } label: {
-                    Text(AppCopy.answerNow).frame(minHeight: 44).contentShape(Rectangle())
+                    Label(AppCopy.answerNow, systemImage: "mic")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, DesignTokens.Spacing.l)
+                        .frame(minHeight: 44)
+                        .background(DesignTokens.action, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 // .dontRemember does nothing on broad.open (Question.record), as on the confirm screen.
                 if canSetAside, offer.question.templateID != "broad.open" {
@@ -87,34 +94,37 @@ struct OfferRow: View {
     }
 }
 
-/// A `Section(questionsHeader)` with one OfferRow per offer, in the engine's queue order.
-/// Omitted when the queue is empty.
+/// One question on its own quiet card.
+struct QuestionCard: View {
+    let offer: EngineOffer
+    let target: OfferTarget
+    var onSetAside: () -> Void = {}
+
+    var body: some View {
+        OfferRow(offer: offer, target: target, onSetAside: onSetAside)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(DesignTokens.Spacing.l)
+            .background(DesignTokens.wash, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
+    }
+}
+
+/// A page's questions, in the engine's queue order: the first on a card, the rest folded under it.
+/// Rows for a flat List; nothing when the queue is empty.
 struct OfferSection: View {
     let offers: [EngineOffer]
     let target: OfferTarget
-    /// comeup run 3 (C13): under a page's stories, the questions fold into one counted row, as on
-    /// the story page (run 2, V5). Unfolded on a page with no stories, where they are the content.
-    var folded = false
 
     var body: some View {
-        if !offers.isEmpty {
-            if folded {
-                Section {
-                    DisclosureGroup("\(AppCopy.questionsHeader) (\(offers.count))") {
-                        rows
+        if let first = offers.first {
+            QuestionCard(offer: first, target: target)
+                .listRowSeparator(.hidden)
+            if offers.count > 1 {
+                DisclosureGroup(AppCopy.moreQuestions) {
+                    ForEach(Array(offers.dropFirst().enumerated()), id: \.offset) { _, offer in
+                        OfferRow(offer: offer, target: target)
                     }
                 }
-            } else {
-                EyebrowSection(AppCopy.questionsHeader) {
-                    rows
-                }
             }
-        }
-    }
-
-    private var rows: some View {
-        ForEach(Array(offers.enumerated()), id: \.offset) { _, offer in
-            OfferRow(offer: offer, target: target)
         }
     }
 }

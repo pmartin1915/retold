@@ -153,11 +153,14 @@ struct VoicePrintView: View {
 /// A story's small square print in a list.
 struct VoicePrintTile: View {
     let captureID: UUID
+    /// Red on a warm ground: not filed yet.
+    var isUnfiled = false
 
     var body: some View {
-        VoicePrintView(captureID: captureID, lines: 15, span: 0.55)
+        VoicePrintView(captureID: captureID, lines: 15,
+                       color: isUnfiled ? DesignTokens.ember : Color("AccentColor"), span: 0.55)
             .frame(width: 56, height: 56)
-            .background(DesignTokens.wash)
+            .background(isUnfiled ? DesignTokens.warmWash : DesignTokens.wash)
             .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.tile))
     }
 }

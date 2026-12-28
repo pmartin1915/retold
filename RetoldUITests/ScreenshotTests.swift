@@ -36,33 +36,39 @@ final class ScreenshotTests: XCTestCase {
         stopButton.tap()
         guard waitForScreen(recordButton, named: "home after Stop") else { return }
 
-        // 04-story: one filed story's page, its facts, player and verbatim transcript.
-        let story = labelled("Summers at the lake house", in: app)
-        guard scrollTo(story, in: app, named: "04-story (home row)") else { return }
-        story.tap()
+        // 04-story: Library -> Primary school -> one filed story's page.
+        let library = app.tabBars.buttons["Library"]
+        guard waitForScreen(library, named: "04-story (Library tab)") else { return }
+        library.tap()
+        let shelf = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Primary school")).firstMatch
+        guard waitForScreen(shelf, named: "04-story (Library)") else { return }
+        settle()
+        shelf.tap()
+        guard waitForScreen(app.navigationBars["Primary school"].firstMatch, named: "04-story (period)") else { return }
+        settle()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Summers at the lake house")).firstMatch.tap()
         let storyPage = app.staticTexts["storyTitle"].firstMatch
         guard waitForScreen(storyPage, named: "04-story (story page)") else { return }
         settle()
         attachScreenshot(of: app, named: "04-story")
-        // comeup P3: the scrubber keeps its VoiceOver label. The Recordings section sits below the
-        // question rows, off screen, and the List is lazy, so scroll to it first (run 2 finding).
+        // comeup P3: the scrubber keeps its VoiceOver label.
         let scrubber = app.sliders["Playback position"].firstMatch
         guard scrollTo(scrubber, in: app, named: "04-story (scrubber labelled Playback position)") else { return }
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         // 05-browse: People -> Grandpa Joe, his questions and stories.
         let peopleLink = app.buttons["People"].firstMatch
         guard scrollTo(peopleLink, in: app, named: "05-browse (People link)") else { return }
         peopleLink.tap()
-        let grandpa = app.buttons["Grandpa Joe"].firstMatch
+        let grandpa = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grandpa Joe")).firstMatch
         guard waitForScreen(grandpa, named: "05-browse (People list)") else { return }
         grandpa.tap()
         let personPage = app.navigationBars["Grandpa Joe"].firstMatch
         guard waitForScreen(personPage, named: "05-browse (Grandpa Joe)") else { return }
         settle()
         attachScreenshot(of: app, named: "05-browse")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.tabBars.buttons["Home"].tap()
 
         // 03-confirm last: the confirm sheet has no Cancel, so nothing has to dismiss it.
         let unfiled = labelled("Grandpa Joe taught me", in: app)

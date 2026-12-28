@@ -82,7 +82,7 @@ enum AppCopy {
     static let homeTitle = "Retold"
     static let filedLabel = "Filed"
     static let homeEmptyTitle = "Your stories will gather here"
-    static let homeEmptyMessage = "Tap Record a memory and tell one story, in your own words."
+    static let homeEmptyMessage = "Tap the red button and tell one story, in your own words."
     static let browseHeader = "Browse"
     /// R6b spec 7a: the recorder banner after 20 minutes of recording.
     static let lengthWarning = "Retold stops this recording at 30 minutes."
@@ -284,7 +284,7 @@ enum AppCopy {
     }
     /// Home coach tour, shown once on an empty library.
     static let tourTitle = "How Retold works"
-    static let tourStep1 = "Tap Record a memory and tell one story, in your own words."
+    static let tourStep1 = "Tap the red button and tell one story, in your own words."
     static let tourStep2 = "Stop when you are done. Retold keeps your words as you said them."
     static let tourStep3 = "File it under a title, and find it later by person, place or time."
     static let tourDone = "Got it"
@@ -308,7 +308,20 @@ enum AppCopy {
     /// Person page: the lines in which the user said this name.
     static let inYourWords = "In your words"
 
+    /// The three tabs.
+    static let homeTab = "Home"
+    static let recordTab = "Record"
+    static let libraryTitle = "Library"
+    static let editPeriods = "Add or rename periods"
+    /// The questions behind the one a page shows.
+    static let moreQuestions = "More questions"
+
     static let all: [String] = [
+        homeTab,
+        recordTab,
+        libraryTitle,
+        editPeriods,
+        moreQuestions,
         homeGreeting,
         tapToRecord,
         returnHeader,

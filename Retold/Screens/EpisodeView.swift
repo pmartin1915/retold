@@ -8,6 +8,8 @@ struct EpisodeView: View {
 
     @Environment(AudioPlayback.self) private var playback
     @State private var thread: Thread?
+    @State private var person: Person?
+    @State private var place: Place?
 
     /// The line opened in ThreadView.
     private struct Thread: Identifiable {
@@ -20,39 +22,29 @@ struct EpisodeView: View {
         let facts = EpisodeFacts(episode: episode)
         List {
             Group {
-                // comeup run 2: the full title wraps here; the inline nav title may truncate.
-                Section {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
+                    // comeup run 2: the full title wraps here; the inline nav title may truncate.
                     Text(facts.title ?? AppCopy.untitled)
-                        .font(.title)
+                        .font(.largeTitle)
                         .fontDesign(DesignTokens.wordsFontDesign)
                         .foregroundStyle(DesignTokens.ink)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("storyTitle")
-                    if hasFacts(facts) {
-                        factRows(facts)
-                    }
+                    factLines(facts)
                 }
-                // The user's own voice and words come before the questions (screenshot 04-story had
-                // them below the fold under five offers).
-                EyebrowSection(AppCopy.recordingsHeader) {
-                    ForEach(sortedCaptures) { capture in
-                        captureBlock(capture)
-                    }
+                .listRowSeparator(.hidden)
+                ForEach(sortedCaptures) { capture in
+                    captureBlock(capture)
                 }
-                // comeup run 2, V5 (Perry's pick): the questions fold into one row under the recordings.
-                let offers = QuestionEngine.queue(for: EpisodeState(episode: episode))
-                if !offers.isEmpty {
-                    Section {
-                        DisclosureGroup("\(AppCopy.questionsHeader) (\(offers.count))") {
-                            ForEach(Array(offers.enumerated()), id: \.offset) { _, offer in
-                                OfferRow(offer: offer, target: .episode(episode))
-                            }
-                        }
-                    }
-                }
+                .listRowSeparator(.hidden)
+                // The user's own voice and words come before the questions.
+                OfferSection(offers: QuestionEngine.queue(for: EpisodeState(episode: episode)), target: .episode(episode))
             }
-            .paperRows()
+            .flatRows()
         }
+        .listStyle(.plain)
+        .navigationDestination(item: $person) { PersonView(person: $0) }
+        .navigationDestination(item: $place) { PlaceView(place: $0) }
         // The title stays the navigation title (back buttons and VoiceOver use it), but the bar
         // shows nothing: the wrapping header above is the one visible title (comeup run 3, C11).
         .paperPage()
@@ -68,41 +60,42 @@ struct EpisodeView: View {
         }
     }
 
-    private func hasFacts(_ facts: EpisodeFacts) -> Bool {
-        facts.period != nil || facts.whenDisplay != nil || facts.place != nil
-            || !facts.people.isEmpty || !facts.details.isEmpty
-    }
-
+    /// Where the story belongs, as lines of text; the people and the place open their pages.
     @ViewBuilder
-    private func factRows(_ facts: EpisodeFacts) -> some View {
-        if let period = facts.period {
-            LabeledContent(AppCopy.periodHeader, value: period.title)
+    private func factLines(_ facts: EpisodeFacts) -> some View {
+        let context = [facts.period?.title, facts.whenDisplay].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        if !context.isEmpty {
+            Text(context)
+                .font(.subheadline)
+                .foregroundStyle(DesignTokens.soft)
         }
-        if let when = facts.whenDisplay {
-            LabeledContent(AppCopy.whenHeader, value: when)
-        }
-        // comeup run 3 (C10): a place or a person says which it is before anyone taps it.
-        if let ref = facts.place, let place = episode.place {
-            NavigationLink(destination: PlaceView(place: place)) {
-                Label(ref.name, systemImage: "mappin.and.ellipse")
-            }
-        }
-        ForEach(facts.people, id: \.id) { ref in
-            if let person = episode.people.first(where: { $0.id == ref.id }) {
-                NavigationLink(destination: PersonView(person: person)) {
-                    Label(ref.name, systemImage: "person")
+        if !facts.people.isEmpty || facts.place != nil {
+            WordFlow(spacing: DesignTokens.Spacing.l) {
+                ForEach(facts.people, id: \.id) { ref in
+                    if let found = episode.people.first(where: { $0.id == ref.id }) {
+                        factButton(ref.name, symbol: "person") { person = found }
+                    }
+                }
+                if let ref = facts.place, let found = episode.place {
+                    factButton(ref.name, symbol: "mappin.and.ellipse") { place = found }
                 }
             }
+            .buttonStyle(.borderless)
         }
         ForEach(Array(facts.details.enumerated()), id: \.offset) { _, text in
-            Label {
-                Text("\u{201C}\(text)\u{201D}")
-                    .italic()
-                    .fontDesign(DesignTokens.wordsFontDesign)
-            } icon: {
-                Image(systemName: "quote.opening")
-            }
-            .foregroundStyle(DesignTokens.soft)
+            Text("\u{201C}\(text)\u{201D}")
+                .italic()
+                .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.soft)
+        }
+    }
+
+    private func factButton(_ name: String, symbol: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            Label(name, systemImage: symbol)
+                .font(.subheadline.weight(.medium))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
     }
 
@@ -141,8 +134,10 @@ struct EpisodeView: View {
             Text(AppCopy.noTranscript)
                 .foregroundStyle(DesignTokens.soft)
         case .segments(let segments):
-            // comeup run 3 (C9): each line is tap-to-seek, so its time carries the accent as the cue;
-            // the words are primary text in the serif face, leading-aligned under each other.
+            // Each line is tap-to-seek; the one being heard is marked.
+            Eyebrow(AppCopy.inYourWords)
+                .padding(.top, DesignTokens.Spacing.s)
+                .accessibilityAddTraits(.isHeader)
             ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                 HStack(alignment: .top, spacing: 0) {
                     TranscriptLine(
@@ -181,25 +176,15 @@ private struct PlayerRow: View {
         let isLoaded = playback.captureID == captureID
         let clock = "\(ExportManifest.formatClock(isLoaded ? playback.currentTime : 0)) / \(ExportManifest.formatClock(duration))"
         VStack(alignment: .leading, spacing: 4) {
-            VoicePrintView(
-                captureID: captureID, lines: 19, color: DesignTokens.seaLine,
-                progress: isLoaded ? playback.currentTime / max(playback.duration, 1) : 0
-            )
-            .frame(height: 64)
-            .padding(.horizontal, -DesignTokens.Spacing.m)
-            if dynamicTypeSize.isAccessibilitySize {
-                HStack {
-                    PlayPauseButton(captureID: captureID)
-                    slider(isLoaded: isLoaded, clock: clock)
-                }
-                clockText(clock)
-            } else {
-                HStack {
-                    PlayPauseButton(captureID: captureID)
-                    slider(isLoaded: isLoaded, clock: clock)
-                    clockText(clock)
-                }
+            HStack(spacing: DesignTokens.Spacing.m) {
+                PlayPauseButton(captureID: captureID, size: 50)
+                    .font(.title3)
+                    .tint(DesignTokens.sea)
+                    .background(DesignTokens.onSea, in: Circle())
+                slider(isLoaded: isLoaded, clock: clock)
+                if !dynamicTypeSize.isAccessibilitySize { clockText(clock) }
             }
+            if dynamicTypeSize.isAccessibilitySize { clockText(clock) }
             if playback.failedCaptureID == captureID {
                 Text(AppCopy.playbackFailed)
                     .font(.footnote)
@@ -207,9 +192,18 @@ private struct PlayerRow: View {
             }
         }
         .buttonStyle(.borderless)
-        .tint(DesignTokens.onSea)
+        .tint(DesignTokens.seaLine)
         .padding(DesignTokens.Spacing.m)
-        .background(DesignTokens.sea, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
+        .padding(.bottom, 52)
+        .background(alignment: .bottom) {
+            VoicePrintView(
+                captureID: captureID, lines: 19, color: DesignTokens.seaLine,
+                progress: isLoaded ? playback.currentTime / max(playback.duration, 1) : 0
+            )
+            .frame(height: 60)
+        }
+        .background(DesignTokens.sea)
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
     }
 
     private func slider(isLoaded: Bool, clock: String) -> some View {
@@ -255,24 +249,18 @@ private struct TranscriptLine: View {
         Button {
             playback.play(captureID, from: segment.start)
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.m) {
-                Text(ExportManifest.formatClock(segment.start))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.tint)
-                Text(segment.text)
-                    .fontDesign(DesignTokens.wordsFontDesign)
-                    // Color.primary, not .primary: inside a borderless button .primary
-                    // resolves to the button's tint (seen in run 3's first screenshots).
-                    .foregroundStyle(DesignTokens.ink)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(DesignTokens.Spacing.s)
+            Text(segment.text)
+                .font(.title3)
+                .fontDesign(DesignTokens.wordsFontDesign)
+                .foregroundStyle(DesignTokens.ink)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(DesignTokens.Spacing.s)
             // A wash and an edge bar, so the mark does not rest on colour alone.
             .background(alignment: .leading) {
                 if isCurrent {
                     RoundedRectangle(cornerRadius: DesignTokens.Spacing.s)
-                        .fill(TintShapeStyle().opacity(0.12))
+                        .fill(DesignTokens.wash)
                         .overlay(alignment: .leading) {
                             Capsule().fill(DesignTokens.ember).frame(width: 3).padding(.vertical, DesignTokens.Spacing.s)
                         }

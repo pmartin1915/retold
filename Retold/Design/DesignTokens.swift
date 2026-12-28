@@ -18,7 +18,6 @@ enum DesignTokens {
     /// Every animation comes from here (house style rule 8: short, nothing over 0.5 s).
     /// Callers pass nil instead when Reduce Motion is on, or swap a slide for `fade`.
     enum Motion {
-        static let morph = Animation.spring(duration: 0.3)
         static let fade = Animation.easeOut(duration: 0.2)
         /// Content that changes in place (a draft, a list, a pill).
         static let change = Animation.smooth(duration: 0.3)
@@ -44,26 +43,17 @@ enum DesignTokens {
     static let seaLine = Color(red: 0.62, green: 0.84, blue: 0.93)
     /// A quiet tint behind a question or a small print.
     static let wash = Color("Wash")
+    /// Behind the print of a recording that is not filed yet.
+    static let warmWash = Color("WarmWash")
     /// The record and play discs, with white on them (5:1).
     static let action = Color(red: 0.77, green: 0.26, blue: 0.15)
     /// The same red as text or a line: what has been heard, "Tap to record".
     static let ember = Color("Ember")
     /// Text and symbols on an accent fill (white in light mode, navy in dark).
     static let onAccent = Color("OnAccent")
-    /// The recording capsule and the stop square: StoryCue's darker-than-system red, so white
-    /// text on it clears 4.5:1. Kept apart from the accent so "recording" never reads as "tap me".
-    static let recordingFill = Color(red: 0.78, green: 0.10, blue: 0.10)
     /// The length warning: amber with black ink (about 12:1), always paired with words.
     static let warningFill = Color(red: 1.0, green: 0.76, blue: 0.03)
     static let warningInk = Color.black
-    /// StoryCue's record ring (comeup run 3, F2, Perry's pick).
-    enum RecordRing {
-        static let outer: CGFloat = 72
-        static let ringWidth: CGFloat = 4
-        static let dot: CGFloat = 58
-        static let square: CGFloat = 28
-        static let squareRadius: CGFloat = 6
-    }
 }
 
 extension View {
@@ -88,6 +78,14 @@ extension View {
     /// The rows of a List or Form on `paper`. Wrap its whole content in one Group.
     func paperRows() -> some View {
         listRowBackground(DesignTokens.paper)
+    }
+
+    /// The rows of a plain List that reads as an open page: no cards, a hairline between rows.
+    func flatRows() -> some View {
+        self
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
+            .listRowSeparatorTint(DesignTokens.hairline)
     }
 
     /// A round filled control inside a thin ring, standing clear of the lines behind it.
