@@ -14,6 +14,7 @@ struct OfferRow: View {
     @Environment(AudioPlayback.self) private var playback
     @Environment(CaptureCoordinator.self) private var coordinator
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var micBlocked = false
     @State private var saveFailed = false
@@ -25,7 +26,11 @@ struct OfferRow: View {
                 .font(.title3)
                 .fontDesign(DesignTokens.wordsFontDesign)
                 .foregroundStyle(DesignTokens.ink)
-            HStack(spacing: DesignTokens.Spacing.l) {
+            // Side by side, or one above the other at the largest text sizes.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: DesignTokens.Spacing.s))
+                : AnyLayout(HStackLayout(spacing: DesignTokens.Spacing.l))
+            layout {
                 // comeup run 2: 44 pt tap height (house style rule 4); the frame sits inside the label.
                 Button {
                     answerNow()

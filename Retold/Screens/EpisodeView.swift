@@ -70,7 +70,7 @@ struct EpisodeView: View {
                 .foregroundStyle(DesignTokens.soft)
         }
         if !facts.people.isEmpty || facts.place != nil {
-            WordFlow(spacing: DesignTokens.Spacing.l) {
+            WordFlow(spacing: DesignTokens.Spacing.m) {
                 ForEach(facts.people, id: \.id) { ref in
                     if let found = episode.people.first(where: { $0.id == ref.id }) {
                         factButton(ref.name, symbol: "person") { person = found }
@@ -92,7 +92,11 @@ struct EpisodeView: View {
 
     private func factButton(_ name: String, symbol: String, open: @escaping () -> Void) -> some View {
         Button(action: open) {
-            Label(name, systemImage: symbol)
+            // Not a Label: in a List its icon column is as wide as a row's.
+            HStack(spacing: DesignTokens.Spacing.xs) {
+                Image(systemName: symbol).accessibilityHidden(true)
+                Text(name)
+            }
                 .font(.subheadline.weight(.medium))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

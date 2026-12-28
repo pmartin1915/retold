@@ -15,6 +15,7 @@ struct RecorderView: View {
     @State private var runningSince: Date?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// R7b: the question this capture answers, fetched once on appear. Hidden when not found.
     @State private var answeringText: String?
 
@@ -51,21 +52,12 @@ struct RecorderView: View {
         VStack(spacing: DesignTokens.Spacing.m) {
             if coordinator.state.answering == nil {
                 Wordmark().frame(maxWidth: .infinity, alignment: .leading)
+            } else if dynamicTypeSize.isAccessibilitySize {
+                // The question must not push the live words off the screen.
+                ScrollView { answeringHeader }
+                    .frame(maxHeight: 220)
             } else {
-                VStack(spacing: DesignTokens.Spacing.xs) {
-                    Text(AppCopy.answeringLabel)
-                        .font(.footnote)
-                        .foregroundStyle(DesignTokens.soft)
-                    if let answeringText {
-                        Text(answeringText)
-                            .font(.title3)
-                            .fontDesign(DesignTokens.wordsFontDesign)
-                    }
-                    Text(AppCopy.reinstatement)
-                        .font(.footnote)
-                        .foregroundStyle(DesignTokens.soft)
-                }
-                .multilineTextAlignment(.center)
+                answeringHeader
             }
             // The state in words, then the clock as the headline.
             statusLine
@@ -123,6 +115,25 @@ struct RecorderView: View {
         }
     }
 
+    private var answeringHeader: some View {
+        VStack(spacing: DesignTokens.Spacing.xs) {
+            Text(AppCopy.answeringLabel)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+            if let answeringText {
+                Text(answeringText)
+                    .font(.title3)
+                    .fontDesign(DesignTokens.wordsFontDesign)
+                    .foregroundStyle(DesignTokens.ink)
+            }
+            Text(AppCopy.reinstatement)
+                .font(.footnote)
+                .foregroundStyle(DesignTokens.soft)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
     private var statusLine: some View {
         HStack(spacing: DesignTokens.Spacing.s) {
             if isRecording {
@@ -146,9 +157,12 @@ struct RecorderView: View {
     private var stopControl: some View {
         VStack(spacing: DesignTokens.Spacing.xs) {
             ZStack(alignment: .top) {
-                RibbonView(shape: Ribbon.resting, lines: 31)
-                    .frame(height: 140)
-                    .padding(.horizontal, -DesignTokens.Spacing.l)
+                // Decoration gives way to the words at the largest text sizes.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    RibbonView(shape: Ribbon.resting, lines: 31)
+                        .frame(height: 140)
+                        .padding(.horizontal, -DesignTokens.Spacing.l)
+                }
                 // Always available while recording or interrupted; either way it saves the capture.
                 Button {
                     Task { @MainActor in coordinator.send(.tapStop) }
@@ -172,14 +186,15 @@ struct RecorderView: View {
                 .buttonStyle(.pressable)
                 .accessibilityLabel(AppCopy.stopButton)
                 .disabled(isStopping || isStarting)
-                .padding(.top, 17)   // centres the 105 pt disc on the 140 pt band
+                .padding(.top, dynamicTypeSize.isAccessibilitySize ? 0 : 17)   // centres the 105 pt disc on the 140 pt band
             }
             // Audio and journal are written to disk as you record, so the screen says so while true.
-            Text(AppCopy.keptOnPhoneLabel)
-                .font(.footnote)
-                .foregroundStyle(DesignTokens.soft)
-                .opacity(isRecording || isInterrupted ? 1 : 0)
-                .accessibilityHidden(!(isRecording || isInterrupted))
+            if isRecording || isInterrupted {
+                Text(AppCopy.keptOnPhoneLabel)
+                    .font(.footnote)
+                    .foregroundStyle(DesignTokens.soft)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 

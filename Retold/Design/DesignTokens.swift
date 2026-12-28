@@ -86,6 +86,7 @@ extension View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
             .listRowSeparatorTint(DesignTokens.hairline)
+            .listRowSeparator(.hidden, edges: .top)
     }
 
     /// A round filled control inside a thin ring, standing clear of the lines behind it.
@@ -190,6 +191,20 @@ struct Eyebrow: View {
             .tracking(1.4)
             .textCase(.uppercase)
             .foregroundStyle(Color("AccentColor"))
+    }
+}
+
+/// A heading row in a flat List.
+struct FlatHeader: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Eyebrow(title)
+            .padding(.top, DesignTokens.Spacing.l)
+            .accessibilityAddTraits(.isHeader)
+            .listRowSeparator(.hidden)
     }
 }
 

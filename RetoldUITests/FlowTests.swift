@@ -338,12 +338,74 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 5), "No question about the picked words")
         settle(0.5)
         attach(app, named: "check-say-more")
-        app.buttons["Answer now"].firstMatch.tap()
+        // The story page behind the sheet has a question of its own: tap the one in reach.
+        let answers = app.buttons.matching(NSPredicate(format: "label == %@", "Answer now")).allElementsBoundByIndex
+        guard let answer = answers.first(where: \.isHittable) else {
+            XCTFail("No Answer now in the sheet")
+            return
+        }
+        answer.tap()
         let stop = app.buttons["Stop"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10), "Answer now did not open the recorder")
         settle(1.0)
         XCTAssertTrue(stop.isHittable, "The sheet still covers the recorder")
         attach(app, named: "check-say-more-recorder")
+    }
+
+    /// A person's page opens from a story, and again from a story opened there.
+    func testPeopleOpenFromStoriesAtAnyDepth() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-RetoldDemo"]
+        app.launch()
+        guard openStory(app) else { return }
+        let joe = app.buttons["Grandpa Joe"].firstMatch
+        for depth in 1...2 {
+            XCTAssertTrue(joe.waitForExistence(timeout: 5), "No Grandpa Joe on the story, depth \(depth)")
+            joe.tap()
+            guard app.navigationBars["Grandpa Joe"].firstMatch.waitForExistence(timeout: 5) else {
+                XCTFail("Grandpa Joe did not open from the story, depth \(depth)")
+                return
+            }
+            settle(0.7)
+            row("Summers at the lake house", in: app).tap()
+            XCTAssertTrue(app.staticTexts["storyTitle"].firstMatch.waitForExistence(timeout: 5), "Story did not open, depth \(depth)")
+            settle(0.7)
+        }
+    }
+
+    /// Largest text size: the recorder keeps the words and Stop, and a question's buttons stay whole.
+    func testAccessibilityTextSizeRecorderAndQuestion() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-RetoldDemo",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10), "No Library tab at AX5")
+        app.tabBars.buttons["Library"].tap()
+        settle(1.0)
+        attach(app, named: "check-ax5-library")
+        let empty = row("Middle school", in: app)
+        for _ in 0..<6 where !(empty.exists && empty.isHittable) { app.swipeUp() }
+        guard empty.exists, empty.isHittable else {
+            XCTFail("Middle school not reachable at AX5")
+            return
+        }
+        empty.tap()
+        let answer = app.buttons["Answer now"].firstMatch
+        for _ in 0..<4 where !(answer.waitForExistence(timeout: 2) && answer.isHittable) { app.swipeUp() }
+        guard answer.exists, answer.isHittable else {
+            XCTFail("Answer now not reachable at AX5")
+            return
+        }
+        settle(0.5)
+        attach(app, named: "check-ax5-question")
+        answer.tap()
+        let stop = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10), "Recorder did not open at AX5")
+        settle(2.0)
+        XCTAssertTrue(stop.isHittable, "Stop is out of reach at AX5")
+        attach(app, named: "check-ax5-recorder")
     }
 
     private func row(_ text: String, in app: XCUIApplication) -> XCUIElement {

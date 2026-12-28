@@ -28,9 +28,7 @@ struct LibraryView: View {
                     case .people: peopleRows
                     case .places: placeRows
                     }
-                    Eyebrow(AppCopy.questionsHeader)
-                        .padding(.top, DesignTokens.Spacing.l)
-                        .accessibilityAddTraits(.isHeader)
+                    FlatHeader(AppCopy.questionsHeader)
                     NavigationLink(AppCopy.themesTitle, destination: ThemesView())
                     NavigationLink(AppCopy.setAsideTitle, destination: SetAsideView())
                 }
@@ -53,9 +51,7 @@ struct LibraryView: View {
         NavigationLink(AppCopy.editPeriods, destination: PeriodsView())
         let loose = episodes.filter { $0.period == nil }
         if !loose.isEmpty {
-            Eyebrow(AppCopy.noPeriod)
-                .padding(.top, DesignTokens.Spacing.l)
-                .accessibilityAddTraits(.isHeader)
+            FlatHeader(AppCopy.noPeriod)
             ForEach(loose) { EpisodeRow(episode: $0) }
         }
     }

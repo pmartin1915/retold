@@ -19,9 +19,7 @@ struct PersonView: View {
                         }
                         let lines = SpokenLines.naming(person.name, in: person.episodes)
                         if !lines.isEmpty {
-                            Eyebrow(AppCopy.inYourWords)
-                                .padding(.top, DesignTokens.Spacing.l)
-                                .accessibilityAddTraits(.isHeader)
+                            FlatHeader(AppCopy.inYourWords)
                             ForEach(lines) { line in
                                 NavigationLink(destination: EpisodeView(episode: line.episode)) {
                                     VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {

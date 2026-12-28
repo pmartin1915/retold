@@ -74,9 +74,7 @@ struct HomeView: View {
                         }
                     }
                     if !unfiledCaptures.isEmpty {
-                        Eyebrow(AppCopy.unfiledHeader)
-                            .padding(.top, DesignTokens.Spacing.s)
-                            .accessibilityAddTraits(.isHeader)
+                        FlatHeader(AppCopy.unfiledHeader)
                     }
                 }
                 .flatRows()
