@@ -85,7 +85,7 @@ struct ConfirmView: View {
                             if !dynamicTypeSize.isAccessibilitySize || !current.canFile {
                                 Text(AppCopy.titleNeededHint)
                                     .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(DesignTokens.soft)
                                     .opacity(current.canFile ? 0 : 1)
                                     .accessibilityHidden(current.canFile)
                             }
@@ -173,262 +173,264 @@ struct ConfirmView: View {
     @ViewBuilder
     private func form(_ current: ConfirmDraft) -> some View {
         Form {
-            if case .deck(let reason)? = mode, let copy = reason.copy {
-                Section {
-                    Text(copy)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            // comeup run 3 (O-1): the recording's own words, set apart, so they are not read as
-            // the title. Shown verbatim (Rule 1), only shortened for the sheet.
-            EyebrowSection(AppCopy.whatYouSaidHeader) {
-                switch row {
-                case .ready(let excerpt):
-                    Text(excerpt)
-                        .fontDesign(DesignTokens.wordsFontDesign)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(4)
-                case .noTranscript:
-                    Text(AppCopy.noTranscriptLabel)
-                        .foregroundStyle(.secondary)
-                case .transcribing:
-                    Text(AppCopy.transcribingLabel)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            EyebrowSection(AppCopy.titleHeader) {
-                if let chip = current.titleChip {
-                    suggestionRow(chip: chip) {
-                        mutateDraft { $0.acceptTitle() }
-                    } reject: {
-                        mutateDraft { $0.rejectTitle() }
+            Group {
+                if case .deck(let reason)? = mode, let copy = reason.copy {
+                    Section {
+                        Text(copy)
+                            .font(.footnote)
+                            .foregroundStyle(DesignTokens.soft)
                     }
                 }
-                TextField(AppCopy.titlePlaceholder, text: Binding(
-                    get: { draft?.typedTitle ?? "" },
-                    set: { value in mutateDraft(animated: false) { $0.typedTitle = value } }
-                ))
-                .focused($titleFocused)
-            }
 
-            EyebrowSection(AppCopy.periodHeader) {
-                if let suggested = current.suggestedPeriod,
-                   current.periodSuggestionState != .rejected {
-                    suggestionRow(
-                        text: suggested.title,
-                        state: current.periodSuggestionState
-                    ) {
-                        mutateDraft { $0.acceptSuggestedPeriod() }
-                    } reject: {
-                        mutateDraft { $0.rejectSuggestedPeriod() }
+                // comeup run 3 (O-1): the recording's own words, set apart, so they are not read as
+                // the title. Shown verbatim (Rule 1), only shortened for the sheet.
+                EyebrowSection(AppCopy.whatYouSaidHeader) {
+                    switch row {
+                    case .ready(let excerpt):
+                        Text(excerpt)
+                            .fontDesign(DesignTokens.wordsFontDesign)
+                            .foregroundStyle(DesignTokens.soft)
+                            .lineLimit(4)
+                    case .noTranscript:
+                        Text(AppCopy.noTranscriptLabel)
+                            .foregroundStyle(DesignTokens.soft)
+                    case .transcribing:
+                        Text(AppCopy.transcribingLabel)
+                            .foregroundStyle(DesignTokens.soft)
                     }
                 }
-                Picker(AppCopy.periodHeader, selection: periodSelection) {
-                    Text(AppCopy.noPeriod).tag(PeriodPickerValue.none)
-                    ForEach(periods) { period in
-                        Text(period.title).tag(PeriodPickerValue.existing(period.id))
+
+                EyebrowSection(AppCopy.titleHeader) {
+                    if let chip = current.titleChip {
+                        suggestionRow(chip: chip) {
+                            mutateDraft { $0.acceptTitle() }
+                        } reject: {
+                            mutateDraft { $0.rejectTitle() }
+                        }
                     }
-                    Text(AppCopy.newPeriod).tag(PeriodPickerValue.new)
-                }
-                if case .new = current.periodPick {
-                    TextField(AppCopy.newPeriodPlaceholder, text: Binding(
-                        get: {
-                            if case .new(let title)? = draft?.periodPick { return title }
-                            return ""
-                        },
-                        set: { title in mutateDraft(animated: false) { $0.pick(.new(title)) } }
+                    TextField(AppCopy.titlePlaceholder, text: Binding(
+                        get: { draft?.typedTitle ?? "" },
+                        set: { value in mutateDraft(animated: false) { $0.typedTitle = value } }
                     ))
+                    .focused($titleFocused)
                 }
-            }
 
-            EyebrowSection(AppCopy.whenHeader) {
-                Text(current.whenQuestion.text)
-                if whenLocked, let value = selectedWhenValue {
-                    HStack {
-                        Label(whenText(value), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.tint)
-                            .accessibilityIdentifier("whenLocked")
-                        Spacer()
-                        Button(AppCopy.changeButton) { setWhenLocked(false) }
+                EyebrowSection(AppCopy.periodHeader) {
+                    if let suggested = current.suggestedPeriod,
+                       current.periodSuggestionState != .rejected {
+                        suggestionRow(
+                            text: suggested.title,
+                            state: current.periodSuggestionState
+                        ) {
+                            mutateDraft { $0.acceptSuggestedPeriod() }
+                        } reject: {
+                            mutateDraft { $0.rejectSuggestedPeriod() }
+                        }
+                    }
+                    Picker(AppCopy.periodHeader, selection: periodSelection) {
+                        Text(AppCopy.noPeriod).tag(PeriodPickerValue.none)
+                        ForEach(periods) { period in
+                            Text(period.title).tag(PeriodPickerValue.existing(period.id))
+                        }
+                        Text(AppCopy.newPeriod).tag(PeriodPickerValue.new)
+                    }
+                    if case .new = current.periodPick {
+                        TextField(AppCopy.newPeriodPlaceholder, text: Binding(
+                            get: {
+                                if case .new(let title)? = draft?.periodPick { return title }
+                                return ""
+                            },
+                            set: { title in mutateDraft(animated: false) { $0.pick(.new(title)) } }
+                        ))
+                    }
+                }
+
+                EyebrowSection(AppCopy.whenHeader) {
+                    Text(current.whenQuestion.text)
+                    if whenLocked, let value = selectedWhenValue {
+                        HStack {
+                            Label(whenText(value), systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.tint)
+                                .accessibilityIdentifier("whenLocked")
+                            Spacer()
+                            Button(AppCopy.changeButton) { setWhenLocked(false) }
+                                .buttonStyle(.borderless)
+                        }
+                    } else {
+                        whenPickers
+                        HStack {
+                            Button(AppCopy.notSure) {
+                                selectedWhenValue = nil
+                                mutateDraft { $0.setWhen(.notSure) }
+                            }
                             .buttonStyle(.borderless)
-                    }
-                } else {
-                    whenPickers
-                    HStack {
-                        Button(AppCopy.notSure) {
-                            selectedWhenValue = nil
-                            mutateDraft { $0.setWhen(.notSure) }
-                        }
-                        .buttonStyle(.borderless)
-                        Spacer()
-                        Button {
-                            setWhenLocked(true)
-                            choiceTick += 1
-                        } label: {
-                            Label(AppCopy.whenSetButton, systemImage: "checkmark")
-                        }
-                        .buttonStyle(.borderless)
-                        .disabled(selectedWhenValue == nil)
-                    }
-                }
-            }
-
-            Section {
-                Button {
-                    withAnimation(reduceMotion ? nil : DesignTokens.Motion.change) {
-                        showMoreDetails.toggle()
-                    }
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-                            Text(AppCopy.moreDetails)
-                                .foregroundStyle(.primary)
-                            let waiting = waitingSuggestions(current)
-                            if waiting > 0 {
-                                Text(AppCopy.suggestionsWaiting(waiting))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(showMoreDetails ? 90 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityValue(showMoreDetails ? AppCopy.expandedValue : AppCopy.collapsedValue)
-            }
-
-            if showMoreDetails {
-                EyebrowSection(AppCopy.peopleHeader) {
-                    ForEach(current.people) { chip in
-                        suggestionRow(chip: chip) {
-                            mutateDraft { $0.setChip(chip.id, .accepted) }
-                        } reject: {
-                            mutateDraft { $0.setChip(chip.id, .rejected) }
-                        }
-                        if chip.state == .accepted, let match = chip.match {
-                            Picker(AppCopy.peopleHeader, selection: Binding(
-                                get: {
-                                    draft?.people.first(where: { $0.id == chip.id })?.useMatch ?? true
-                                },
-                                set: { useMatch in
-                                    mutateDraft { $0.setUseMatch(chip.id, useMatch) }
-                                }
-                            )) {
-                                Text("\(AppCopy.sameAs) \(match.name)").tag(true)
-                                Text(AppCopy.newPerson).tag(false)
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
-                    ForEach(Array(current.typedPeople.enumerated()), id: \.offset) { index, entity in
-                        HStack {
-                            Text(entityName(entity, known: current.knownPeople))
                             Spacer()
                             Button {
-                                mutateDraft { $0.removeTypedPerson(at: index) }
+                                setWhenLocked(true)
+                                choiceTick += 1
                             } label: {
-                                Image(systemName: "trash")
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
+                                Label(AppCopy.whenSetButton, systemImage: "checkmark")
                             }
-                            .accessibilityLabel(removeLabel(entityName(entity, known: current.knownPeople)))
-                        }
-                        .buttonStyle(.borderless)
-                    }
-                    Menu(AppCopy.addPerson) {
-                        ForEach(current.knownPeople, id: \.id) { person in
-                            Button(person.name) {
-                                mutateDraft { $0.addTypedPerson(.existing(person.id)) }
-                            }
+                            .buttonStyle(.borderless)
+                            .disabled(selectedWhenValue == nil)
                         }
                     }
-                    TextField(AppCopy.newPerson, text: $newPersonName)
-                        .onSubmit {
-                            let name = newPersonName
-                            mutateDraft { $0.addTypedPerson(.new(name)) }
-                            newPersonName = ""
-                        }
                 }
 
-                EyebrowSection(AppCopy.placesHeader) {
-                    ForEach(current.places) { chip in
-                        suggestionRow(chip: chip) {
-                            mutateDraft { $0.setChip(chip.id, .accepted) }
-                        } reject: {
-                            mutateDraft { $0.setChip(chip.id, .rejected) }
+                Section {
+                    Button {
+                        withAnimation(reduceMotion ? nil : DesignTokens.Motion.change) {
+                            showMoreDetails.toggle()
                         }
-                        if chip.state == .accepted, let match = chip.match {
-                            Picker(AppCopy.placesHeader, selection: Binding(
-                                get: {
-                                    draft?.places.first(where: { $0.id == chip.id })?.useMatch ?? true
-                                },
-                                set: { useMatch in
-                                    mutateDraft { $0.setUseMatch(chip.id, useMatch) }
-                                }
-                            )) {
-                                Text("\(AppCopy.sameAs) \(match.name)").tag(true)
-                                Text(AppCopy.newPlace).tag(false)
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
-                    if let typedPlace = current.typedPlace {
+                    } label: {
                         HStack {
-                            Text(entityName(typedPlace, known: current.knownPlaces))
+                            VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                                Text(AppCopy.moreDetails)
+                                    .foregroundStyle(.primary)
+                                let waiting = waitingSuggestions(current)
+                                if waiting > 0 {
+                                    Text(AppCopy.suggestionsWaiting(waiting))
+                                        .font(.footnote)
+                                        .foregroundStyle(DesignTokens.soft)
+                                }
+                            }
                             Spacer()
-                            Button {
-                                mutateDraft { $0.setTypedPlace(nil) }
-                            } label: {
-                                Image(systemName: "trash")
-                                    .frame(minWidth: 44, minHeight: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .accessibilityLabel(removeLabel(entityName(typedPlace, known: current.knownPlaces)))
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(showMoreDetails ? 90 : 0))
+                                .accessibilityHidden(true)
                         }
-                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    Menu(AppCopy.addPlace) {
-                        ForEach(current.knownPlaces, id: \.id) { place in
-                            Button(place.name) {
-                                mutateDraft { $0.setTypedPlace(.existing(place.id)) }
-                            }
-                        }
-                    }
-                    TextField(AppCopy.newPlace, text: $newPlaceName)
-                        .onSubmit {
-                            let name = newPlaceName
-                            mutateDraft { $0.setTypedPlace(.new(name)) }
-                            newPlaceName = ""
-                        }
+                    .buttonStyle(.borderless)
+                    .accessibilityValue(showMoreDetails ? AppCopy.expandedValue : AppCopy.collapsedValue)
                 }
 
-                EyebrowSection(AppCopy.followUpsHeader) {
-                    ForEach(current.followUps.filter { current.isLive($0) }) { row in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(row.question.text)
-                            if row.question.templateID != FilingTemplates.broad.id {
-                                HStack {
-                                    choiceButton(
-                                        AppCopy.later,
-                                        selected: row.choice == .later
-                                    ) {
-                                        mutateDraft { $0.setRow(row.id, .later) }
+                if showMoreDetails {
+                    EyebrowSection(AppCopy.peopleHeader) {
+                        ForEach(current.people) { chip in
+                            suggestionRow(chip: chip) {
+                                mutateDraft { $0.setChip(chip.id, .accepted) }
+                            } reject: {
+                                mutateDraft { $0.setChip(chip.id, .rejected) }
+                            }
+                            if chip.state == .accepted, let match = chip.match {
+                                Picker(AppCopy.peopleHeader, selection: Binding(
+                                    get: {
+                                        draft?.people.first(where: { $0.id == chip.id })?.useMatch ?? true
+                                    },
+                                    set: { useMatch in
+                                        mutateDraft { $0.setUseMatch(chip.id, useMatch) }
                                     }
-                                    choiceButton(
-                                        AppCopy.notThisOne,
-                                        selected: row.choice == .notThisOne
-                                    ) {
-                                        mutateDraft { $0.setRow(row.id, .notThisOne) }
+                                )) {
+                                    Text("\(AppCopy.sameAs) \(match.name)").tag(true)
+                                    Text(AppCopy.newPerson).tag(false)
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                        }
+                        ForEach(Array(current.typedPeople.enumerated()), id: \.offset) { index, entity in
+                            HStack {
+                                Text(entityName(entity, known: current.knownPeople))
+                                Spacer()
+                                Button {
+                                    mutateDraft { $0.removeTypedPerson(at: index) }
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel(removeLabel(entityName(entity, known: current.knownPeople)))
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        Menu(AppCopy.addPerson) {
+                            ForEach(current.knownPeople, id: \.id) { person in
+                                Button(person.name) {
+                                    mutateDraft { $0.addTypedPerson(.existing(person.id)) }
+                                }
+                            }
+                        }
+                        TextField(AppCopy.newPerson, text: $newPersonName)
+                            .onSubmit {
+                                let name = newPersonName
+                                mutateDraft { $0.addTypedPerson(.new(name)) }
+                                newPersonName = ""
+                            }
+                    }
+
+                    EyebrowSection(AppCopy.placesHeader) {
+                        ForEach(current.places) { chip in
+                            suggestionRow(chip: chip) {
+                                mutateDraft { $0.setChip(chip.id, .accepted) }
+                            } reject: {
+                                mutateDraft { $0.setChip(chip.id, .rejected) }
+                            }
+                            if chip.state == .accepted, let match = chip.match {
+                                Picker(AppCopy.placesHeader, selection: Binding(
+                                    get: {
+                                        draft?.places.first(where: { $0.id == chip.id })?.useMatch ?? true
+                                    },
+                                    set: { useMatch in
+                                        mutateDraft { $0.setUseMatch(chip.id, useMatch) }
+                                    }
+                                )) {
+                                    Text("\(AppCopy.sameAs) \(match.name)").tag(true)
+                                    Text(AppCopy.newPlace).tag(false)
+                                }
+                                .pickerStyle(.segmented)
+                            }
+                        }
+                        if let typedPlace = current.typedPlace {
+                            HStack {
+                                Text(entityName(typedPlace, known: current.knownPlaces))
+                                Spacer()
+                                Button {
+                                    mutateDraft { $0.setTypedPlace(nil) }
+                                } label: {
+                                    Image(systemName: "trash")
+                                        .frame(minWidth: 44, minHeight: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel(removeLabel(entityName(typedPlace, known: current.knownPlaces)))
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        Menu(AppCopy.addPlace) {
+                            ForEach(current.knownPlaces, id: \.id) { place in
+                                Button(place.name) {
+                                    mutateDraft { $0.setTypedPlace(.existing(place.id)) }
+                                }
+                            }
+                        }
+                        TextField(AppCopy.newPlace, text: $newPlaceName)
+                            .onSubmit {
+                                let name = newPlaceName
+                                mutateDraft { $0.setTypedPlace(.new(name)) }
+                                newPlaceName = ""
+                            }
+                    }
+
+                    EyebrowSection(AppCopy.followUpsHeader) {
+                        ForEach(current.followUps.filter { current.isLive($0) }) { row in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(row.question.text)
+                                if row.question.templateID != FilingTemplates.broad.id {
+                                    HStack {
+                                        choiceButton(
+                                            AppCopy.later,
+                                            selected: row.choice == .later
+                                        ) {
+                                            mutateDraft { $0.setRow(row.id, .later) }
+                                        }
+                                        choiceButton(
+                                            AppCopy.notThisOne,
+                                            selected: row.choice == .notThisOne
+                                        ) {
+                                            mutateDraft { $0.setRow(row.id, .notThisOne) }
+                                        }
                                     }
                                 }
                             }
@@ -436,6 +438,7 @@ struct ConfirmView: View {
                     }
                 }
             }
+            .paperRows()
         }
     }
 
@@ -465,7 +468,7 @@ struct ConfirmView: View {
                 if state == .suggested {
                     Text(AppCopy.suggestedLabel)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                 }
             }
             // Side by side normally; stacked at accessibility text sizes so neither label clips.
@@ -811,31 +814,34 @@ private struct ConfirmPlaceholder: View {
 
     var body: some View {
         Form {
-            if finding {
-                Section {
-                    HStack(spacing: DesignTokens.Spacing.s) {
-                        ProgressView()
-                        Text(AppCopy.findingSuggestions)
-                    }
-                    Button(AppCopy.skipSuggestions, action: skip)
-                }
-            }
             Group {
-                EyebrowSection(AppCopy.whatYouSaidHeader) {
-                    Text("A few lines of what you said, shown while this loads.")
-                    Text("A second line of words.")
+                if finding {
+                    Section {
+                        HStack(spacing: DesignTokens.Spacing.s) {
+                            ProgressView()
+                            Text(AppCopy.findingSuggestions)
+                        }
+                        Button(AppCopy.skipSuggestions, action: skip)
+                    }
                 }
-                EyebrowSection(AppCopy.titleHeader) {
-                    Text("A suggested title")
-                    Text("Type a title")
+                Group {
+                    EyebrowSection(AppCopy.whatYouSaidHeader) {
+                        Text("A few lines of what you said, shown while this loads.")
+                        Text("A second line of words.")
+                    }
+                    EyebrowSection(AppCopy.titleHeader) {
+                        Text("A suggested title")
+                        Text("Type a title")
+                    }
+                    EyebrowSection(AppCopy.periodHeader) {
+                        Text("A period of your life")
+                    }
                 }
-                EyebrowSection(AppCopy.periodHeader) {
-                    Text("A period of your life")
-                }
+                .redacted(reason: .placeholder)
+                .opacity(dim ? 0.4 : 1)
+                .accessibilityHidden(true)
             }
-            .redacted(reason: .placeholder)
-            .opacity(dim ? 0.4 : 1)
-            .accessibilityHidden(true)
+            .paperRows()
         }
         .onAppear {
             guard !reduceMotion else { return }

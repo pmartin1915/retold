@@ -298,6 +298,8 @@ enum AppCopy {
 
     // 2026-12-27: Home asks first, and one thing a day comes back.
     static let homeGreeting = "What comes to mind?"
+    /// Under Home's round record button.
+    static let tapToRecord = "Tap to record"
     static let returnHeader = "Listen again"
     static let returnQuestionHeader = "A question for you"
     static let hearAgain = "Hear it again"
@@ -308,6 +310,7 @@ enum AppCopy {
 
     static let all: [String] = [
         homeGreeting,
+        tapToRecord,
         returnHeader,
         returnQuestionHeader,
         hearAgain,

@@ -10,14 +10,16 @@ struct PlacesView: View {
             if places.isEmpty {
                 EmptyPage(title: AppCopy.noPlacesTitle, message: AppCopy.noPlacesMessage)
             } else {
-                List(places) { place in
-                    NavigationLink(place.name, destination: PlaceView(place: place))
+                List {
+                    ForEach(places) { place in
+                        NavigationLink(place.name, destination: PlaceView(place: place))
+                    }
+                    .paperRows()
                 }
             }
         }
         .paperPage()
-        .navigationTitle(AppCopy.placesTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.placesTitle)
     }
 }
 
@@ -31,16 +33,18 @@ struct PlaceView: View {
                 EmptyPage(title: AppCopy.emptyTitle, message: AppCopy.emptyPlaceMessage)
             } else {
                 List {
-                    Section {
-                        ForEach(place.episodes.newestFirst()) { episode in
-                            EpisodeRow(episode: episode)
+                    Group {
+                        Section {
+                            ForEach(place.episodes.newestFirst()) { episode in
+                                EpisodeRow(episode: episode)
+                            }
                         }
                     }
+                    .paperRows()
                 }
             }
         }
         .paperPage()
-        .navigationTitle(place.name)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(place.name)
     }
 }

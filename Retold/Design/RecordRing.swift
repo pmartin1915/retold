@@ -46,7 +46,7 @@ struct RecordRing: View {
 
             Text(label)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
                 .accessibilityHidden(true)
         }
     }

@@ -28,40 +28,43 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Toggle(AppCopy.suggestionsToggle, isOn: $suggestionsOn)
-                    Text(AppCopy.suggestionsFootnote)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Section {
-                    switch exportState {
-                    case .idle, .failed:
-                        Button(AppCopy.exportButton) {
-                            startExport()
-                        }
-                    case .preparing:
-                        HStack {
-                            ProgressView()
-                            Text(AppCopy.preparingExport)
-                        }
-                    case .ready(let url):
-                        ShareLink(item: url) {
-                            Text(AppCopy.shareExport)
-                        }
-                    }
-                    if case .failed = exportState {
-                        Text(AppCopy.exportFailed)
+                Group {
+                    Section {
+                        Toggle(AppCopy.suggestionsToggle, isOn: $suggestionsOn)
+                        Text(AppCopy.suggestionsFootnote)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DesignTokens.soft)
                     }
-                    Text(AppCopy.exportNote)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    Section {
+                        switch exportState {
+                        case .idle, .failed:
+                            Button(AppCopy.exportButton) {
+                                startExport()
+                            }
+                        case .preparing:
+                            HStack {
+                                ProgressView()
+                                Text(AppCopy.preparingExport)
+                            }
+                        case .ready(let url):
+                            ShareLink(item: url) {
+                                Text(AppCopy.shareExport)
+                            }
+                        }
+                        if case .failed = exportState {
+                            Text(AppCopy.exportFailed)
+                                .font(.footnote)
+                                .foregroundStyle(DesignTokens.soft)
+                        }
+                        Text(AppCopy.exportNote)
+                            .font(.footnote)
+                            .foregroundStyle(DesignTokens.soft)
+                    }
+                    BetterTranscriptsSection()
+                    // Debug and TestFlight builds only (listening hardening); renders nothing otherwise.
+                    ListenSelfTestRow()
                 }
-                BetterTranscriptsSection()
-                // Debug and TestFlight builds only (listening hardening); renders nothing otherwise.
-                ListenSelfTestRow()
+                .paperRows()
             }
             .paperPage()
             .navigationTitle(AppCopy.settingsTitle)

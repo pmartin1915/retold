@@ -21,8 +21,8 @@ struct RetoldApp: App {
             return UIFont(descriptor: descriptor, size: 0)
         }
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, .bold)]
-        bar.titleTextAttributes = [.font: serif(.headline, .semibold)]
+        bar.largeTitleTextAttributes = [.font: serif(.largeTitle, .regular), .foregroundColor: UIColor(named: "Ink") ?? .label]
+        bar.titleTextAttributes = [.font: serif(.headline, .semibold), .foregroundColor: UIColor(named: "Ink") ?? .label]
     }
 
     var body: some Scene {
@@ -50,7 +50,7 @@ struct RetoldApp: App {
             // comeup run 4: every screen sits on BoardBound's warm canvas, never the system white.
             .background(DesignTokens.canvas.ignoresSafeArea())
             // Touching UINavigationBar.appearance() in init() dropped the Info.plist accent to
-            // system blue in CI; name the family-line terracotta explicitly instead of relying on it.
+            // system blue in CI; name the accent explicitly instead of relying on it.
             .tint(Color("AccentColor"))
             .preferredColorScheme(Self.harnessColorScheme)
             .task {

@@ -16,7 +16,7 @@ struct LifeRail: View {
     static let width: CGFloat = 16
     /// How far the line reaches past its row, so neighbouring rows show no break.
     static let overlap: CGFloat = 2
-    @ScaledMetric(relativeTo: .title3) private var knotY: CGFloat = 24
+    @ScaledMetric(relativeTo: .title2) private var knotY: CGFloat = 26
 
     var body: some View {
         Canvas { context, size in

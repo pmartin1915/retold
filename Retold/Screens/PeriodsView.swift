@@ -15,19 +15,21 @@ struct PeriodsView: View {
 
     var body: some View {
         List {
-            ForEach(ordered) { period in
-                Button(period.title) {
-                    sheet = .rename(period)
+            Group {
+                ForEach(ordered) { period in
+                    Button(period.title) {
+                        sheet = .rename(period)
+                    }
+                    .buttonStyle(.pressable)
                 }
-                .buttonStyle(.pressable)
+                Button(AppCopy.addPeriod) {
+                    sheet = .add
+                }
             }
-            Button(AppCopy.addPeriod) {
-                sheet = .add
-            }
+            .paperRows()
         }
         .paperPage()
-        .navigationTitle(AppCopy.periodsTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.periodsTitle)
         .sheet(item: $sheet) { target in
             PeriodEditSheet(target: target)
         }
@@ -76,15 +78,18 @@ struct PeriodEditSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField(AppCopy.newPeriodPlaceholder, text: $text)
-                        .focused($fieldFocused)
-                    if isDuplicate {
-                        Text(AppCopy.duplicatePeriod)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                Group {
+                    Section {
+                        TextField(AppCopy.newPeriodPlaceholder, text: $text)
+                            .focused($fieldFocused)
+                        if isDuplicate {
+                            Text(AppCopy.duplicatePeriod)
+                                .font(.footnote)
+                                .foregroundStyle(DesignTokens.soft)
+                        }
                     }
                 }
+                .paperRows()
             }
             .paperPage()
             .onAppear { fieldFocused = true }

@@ -30,7 +30,7 @@ struct ThreadView: View {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.xl) {
                     Text(AppCopy.threadHint)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                     WordFlow(spacing: DesignTokens.Spacing.xs) {
                         ForEach(pick.words.indices, id: \.self) { index in
                             word(index)
@@ -46,7 +46,7 @@ struct ThreadView: View {
                         } else if pick.phrase != nil {
                             Text(AppCopy.threadNeedsMore)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DesignTokens.soft)
                         }
                     }
                     .transition(.opacity)
@@ -76,7 +76,7 @@ struct ThreadView: View {
                 .font(.title3)
                 .fontDesign(DesignTokens.wordsFontDesign)
                 .underline(picked)
-                .foregroundStyle(picked ? DesignTokens.onAccent : Color.primary)
+                .foregroundStyle(picked ? DesignTokens.onAccent : DesignTokens.ink)
                 .padding(.horizontal, DesignTokens.Spacing.s)
                 .frame(minWidth: 44, minHeight: 44)
                 .background {

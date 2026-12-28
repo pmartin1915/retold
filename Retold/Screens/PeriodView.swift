@@ -15,18 +15,20 @@ struct PeriodView: View {
                 EmptyPage(title: AppCopy.emptyTitle, message: AppCopy.emptyPeriodMessage)
             } else {
                 List {
-                    // comeup run 3 (C13): the stories first, then the questions.
-                    Section {
-                        ForEach(period.episodes.newestFirst()) { episode in
-                            EpisodeRow(episode: episode)
+                    Group {
+                        // comeup run 3 (C13): the stories first, then the questions.
+                        Section {
+                            ForEach(period.episodes.newestFirst()) { episode in
+                                EpisodeRow(episode: episode)
+                            }
                         }
+                        OfferSection(offers: offers, target: .period(period), folded: !period.episodes.isEmpty)
                     }
-                    OfferSection(offers: offers, target: .period(period), folded: !period.episodes.isEmpty)
+                    .paperRows()
                 }
             }
         }
         .paperPage()
-        .navigationTitle(period.title)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(period.title)
     }
 }

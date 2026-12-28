@@ -297,6 +297,9 @@ final class FlowTests: XCTestCase {
         attach(app, named: "check-life-line")
         app.swipeUp()
         settle(1.0)
+        // The big button has scrolled away, so recording moves to the top bar.
+        XCTAssertTrue(app.navigationBars.buttons["Record a memory"].firstMatch.waitForExistence(timeout: 3),
+                      "Record is out of reach once Home is scrolled")
         attach(app, named: "check-life-line-gaps")
     }
 

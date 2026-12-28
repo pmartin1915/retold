@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// House-style tokens (brand/HOUSE-STYLE.md), the same values StoryCue ships, until the shared
-/// SwiftUI package exists. The accent is the family line's terracotta (AccentColor asset).
+/// SwiftUI package exists. Colours are Astra's demo palette (Perry's pick, 2026-12-27): navy ink on
+/// cream, blue for links and lines, and one warm red that means "talk" or "being heard".
 enum DesignTokens {
     enum Spacing {           // multiples of 4 (StoryCue's values)
         static let xs: CGFloat = 4
@@ -12,6 +13,7 @@ enum DesignTokens {
     }
     enum Radius {
         static let card: CGFloat = 18   // BoardBound's card radius (comeup run 4)
+        static let tile: CGFloat = 12
     }
     /// Every animation comes from here (house style rule 8: short, nothing over 0.5 s).
     /// Callers pass nil instead when Reduce Motion is on, or swap a slide for `fade`.
@@ -26,13 +28,27 @@ enum DesignTokens {
     /// The user's own words (titles, transcripts, live text) in the serif face, as StoryCue sets its
     /// questions (comeup run 3, F1, Perry's pick). Controls, clocks and labels stay in the default face.
     static let wordsFontDesign: Font.Design = .serif
-    /// comeup run 4 (Perry: "emulate the look of BoardBound"): BoardBound's editorial surfaces.
-    /// Light: its warm cream canvas under white paper cards with a hairline edge. Dark: near-stock,
-    /// so system list cells (which take no border) still sit right on it.
+    /// Surfaces: a cream canvas under white paper; in the dark, deep navy under a lighter navy. List
+    /// rows must be given `paper` (see `paperRows`), or the system's neutral grey shows in the dark.
     static let canvas = Color("Canvas")
     static let paper = Color("Paper")
     static let hairline = Color("Hairline")
-    /// Text and symbols on an accent fill (white in light mode, near-black in dark).
+    /// Titles and the user's own words.
+    static let ink = Color("Ink")
+    /// Dates, hints and other quiet text: at least 4.5:1 on canvas, paper and wash, which the
+    /// system's secondary grey is not in light mode.
+    static let soft = Color("Soft")
+    /// The one deep card a page may have: a recording to listen to. `onSea` text, `seaLine` ribbons.
+    static let sea = Color("Sea")
+    static let onSea = Color(red: 1.0, green: 0.98, blue: 0.94)
+    static let seaLine = Color(red: 0.62, green: 0.84, blue: 0.93)
+    /// A quiet tint behind a question or a small print.
+    static let wash = Color("Wash")
+    /// The record and play discs, with white on them (5:1).
+    static let action = Color(red: 0.77, green: 0.26, blue: 0.15)
+    /// The same red as text or a line: what has been heard, "Tap to record".
+    static let ember = Color("Ember")
+    /// Text and symbols on an accent fill (white in light mode, navy in dark).
     static let onAccent = Color("OnAccent")
     /// The recording capsule and the stop square: StoryCue's darker-than-system red, so white
     /// text on it clears 4.5:1. Kept apart from the accent so "recording" never reads as "tap me".
@@ -69,13 +85,60 @@ extension View {
             )
     }
 
-    /// The one filled primary action of a screen: full width, large, accent fill, OnAccent label
+    /// The rows of a List or Form on `paper`. Wrap its whole content in one Group.
+    func paperRows() -> some View {
+        listRowBackground(DesignTokens.paper)
+    }
+
+    /// A round filled control inside a thin ring, standing clear of the lines behind it.
+    func disc(_ size: CGFloat) -> some View {
+        self
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(DesignTokens.action, in: Circle())
+            .padding(size * 0.07)
+            .background(DesignTokens.canvas, in: Circle())
+            .overlay(Circle().strokeBorder(DesignTokens.ember, lineWidth: 1))
+    }
+
+    /// A page title in the words' serif and ink. Named views, because the bar's appearance settings
+    /// are dropped on pushed pages (seen in CI's screenshots, 2026-12-27).
+    func wordsTitle(_ title: String, large: Bool = true) -> some View {
+        self
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(large ? .large : .inline)
+            .toolbar {
+                if large {
+                    ToolbarItem(placement: .largeTitle) {
+                        Text(title)
+                            .font(.largeTitle)
+                            .fontDesign(DesignTokens.wordsFontDesign)
+                            .foregroundStyle(DesignTokens.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+                // Only where the title is always small: beside a large title the bar shows both.
+                if !large {
+                    ToolbarItem(placement: .title) {
+                        Text(title)
+                            .font(.headline)
+                            .fontDesign(DesignTokens.wordsFontDesign)
+                            .foregroundStyle(DesignTokens.ink)
+                            .lineLimit(1)
+                    }
+                }
+            }
+    }
+
+    /// The one filled primary action of a screen: full width, large, red fill, white label
     /// (house style rule 11). Apply to a Button.
     func primaryAction() -> some View {
         self
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .foregroundStyle(DesignTokens.onAccent)
+            .tint(DesignTokens.action)
+            .foregroundStyle(.white)
     }
 
     /// Full-width bar for a screen's primary action, pinned in thumb reach above the home indicator.
@@ -117,7 +180,7 @@ extension ButtonStyle where Self == PressableRowStyle {
     static var pressable: PressableRowStyle { PressableRowStyle() }
 }
 
-/// BoardBound's Eyebrow: a small monospaced capitals label over a group (comeup run 4).
+/// A small capitals label over a group.
 struct Eyebrow: View {
     let text: String
 
@@ -125,10 +188,10 @@ struct Eyebrow: View {
 
     var body: some View {
         Text(text)
-            .font(.caption.monospaced().weight(.medium))
-            .tracking(1)
+            .font(.caption.weight(.bold))
+            .tracking(1.4)
             .textCase(.uppercase)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color("AccentColor"))
     }
 }
 
@@ -144,7 +207,7 @@ struct EyebrowSection<Content: View>: View {
 
     var body: some View {
         Section {
-            content
+            content.paperRows()
         } header: {
             Eyebrow(title)
         }

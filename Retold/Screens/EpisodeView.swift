@@ -19,35 +19,39 @@ struct EpisodeView: View {
     var body: some View {
         let facts = EpisodeFacts(episode: episode)
         List {
-            // comeup run 2: the full title wraps here; the inline nav title may truncate.
-            Section {
-                Text(facts.title ?? AppCopy.untitled)
-                    .font(.title2.bold())
-                    .fontDesign(DesignTokens.wordsFontDesign)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("storyTitle")
-                if hasFacts(facts) {
-                    factRows(facts)
-                }
-            }
-            // The user's own voice and words come before the questions (screenshot 04-story had
-            // them below the fold under five offers).
-            EyebrowSection(AppCopy.recordingsHeader) {
-                ForEach(sortedCaptures) { capture in
-                    captureBlock(capture)
-                }
-            }
-            // comeup run 2, V5 (Perry's pick): the questions fold into one row under the recordings.
-            let offers = QuestionEngine.queue(for: EpisodeState(episode: episode))
-            if !offers.isEmpty {
+            Group {
+                // comeup run 2: the full title wraps here; the inline nav title may truncate.
                 Section {
-                    DisclosureGroup("\(AppCopy.questionsHeader) (\(offers.count))") {
-                        ForEach(Array(offers.enumerated()), id: \.offset) { _, offer in
-                            OfferRow(offer: offer, target: .episode(episode))
+                    Text(facts.title ?? AppCopy.untitled)
+                        .font(.title)
+                        .fontDesign(DesignTokens.wordsFontDesign)
+                        .foregroundStyle(DesignTokens.ink)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("storyTitle")
+                    if hasFacts(facts) {
+                        factRows(facts)
+                    }
+                }
+                // The user's own voice and words come before the questions (screenshot 04-story had
+                // them below the fold under five offers).
+                EyebrowSection(AppCopy.recordingsHeader) {
+                    ForEach(sortedCaptures) { capture in
+                        captureBlock(capture)
+                    }
+                }
+                // comeup run 2, V5 (Perry's pick): the questions fold into one row under the recordings.
+                let offers = QuestionEngine.queue(for: EpisodeState(episode: episode))
+                if !offers.isEmpty {
+                    Section {
+                        DisclosureGroup("\(AppCopy.questionsHeader) (\(offers.count))") {
+                            ForEach(Array(offers.enumerated()), id: \.offset) { _, offer in
+                                OfferRow(offer: offer, target: .episode(episode))
+                            }
                         }
                     }
                 }
             }
+            .paperRows()
         }
         // The title stays the navigation title (back buttons and VoiceOver use it), but the bar
         // shows nothing: the wrapping header above is the one visible title (comeup run 3, C11).
@@ -98,7 +102,7 @@ struct EpisodeView: View {
             } icon: {
                 Image(systemName: "quote.opening")
             }
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DesignTokens.soft)
         }
     }
 
@@ -116,12 +120,12 @@ struct EpisodeView: View {
             }
             Text("\(capture.createdAt.formatted(date: .abbreviated, time: .shortened)) \u{00B7} \(ExportManifest.formatClock(capture.duration))")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
             if playback.canPlay(capture.id) {
                 PlayerRow(captureID: capture.id, duration: capture.duration)
             } else {
                 Text(AppCopy.audioMissing)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DesignTokens.soft)
             }
             transcript(capture)
         }
@@ -132,10 +136,10 @@ struct EpisodeView: View {
         switch CaptureTranscriptState.of(status: capture.transcriptionStatus, segments: capture.transcript) {
         case .transcribing:
             Text(AppCopy.transcribingLabel)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
         case .none:
             Text(AppCopy.noTranscript)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DesignTokens.soft)
         case .segments(let segments):
             // comeup run 3 (C9): each line is tap-to-seek, so its time carries the accent as the cue;
             // the words are primary text in the serif face, leading-aligned under each other.
@@ -150,7 +154,7 @@ struct EpisodeView: View {
                             thread = Thread(transcript: transcript, line: index)
                         } label: {
                             Image(systemName: "plus.bubble")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DesignTokens.soft)
                                 .frame(minWidth: 44, minHeight: 44)
                                 .contentShape(Rectangle())
                         }
@@ -178,10 +182,11 @@ private struct PlayerRow: View {
         let clock = "\(ExportManifest.formatClock(isLoaded ? playback.currentTime : 0)) / \(ExportManifest.formatClock(duration))"
         VStack(alignment: .leading, spacing: 4) {
             VoicePrintView(
-                captureID: captureID, lines: 7,
+                captureID: captureID, lines: 19, color: DesignTokens.seaLine,
                 progress: isLoaded ? playback.currentTime / max(playback.duration, 1) : 0
             )
-            .frame(height: 36)
+            .frame(height: 64)
+            .padding(.horizontal, -DesignTokens.Spacing.m)
             if dynamicTypeSize.isAccessibilitySize {
                 HStack {
                     PlayPauseButton(captureID: captureID)
@@ -198,10 +203,13 @@ private struct PlayerRow: View {
             if playback.failedCaptureID == captureID {
                 Text(AppCopy.playbackFailed)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DesignTokens.onSea)
             }
         }
         .buttonStyle(.borderless)
+        .tint(DesignTokens.onSea)
+        .padding(DesignTokens.Spacing.m)
+        .background(DesignTokens.sea, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.card))
     }
 
     private func slider(isLoaded: Bool, clock: String) -> some View {
@@ -226,7 +234,7 @@ private struct PlayerRow: View {
     private func clockText(_ clock: String) -> some View {
         Text(clock)
             .font(.footnote.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DesignTokens.onSea)
             .accessibilityHidden(true)
     }
 }
@@ -255,7 +263,7 @@ private struct TranscriptLine: View {
                     .fontDesign(DesignTokens.wordsFontDesign)
                     // Color.primary, not .primary: inside a borderless button .primary
                     // resolves to the button's tint (seen in run 3's first screenshots).
-                    .foregroundStyle(Color.primary)
+                    .foregroundStyle(DesignTokens.ink)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -266,7 +274,7 @@ private struct TranscriptLine: View {
                     RoundedRectangle(cornerRadius: DesignTokens.Spacing.s)
                         .fill(TintShapeStyle().opacity(0.12))
                         .overlay(alignment: .leading) {
-                            Capsule().fill(.tint).frame(width: 3).padding(.vertical, DesignTokens.Spacing.s)
+                            Capsule().fill(DesignTokens.ember).frame(width: 3).padding(.vertical, DesignTokens.Spacing.s)
                         }
                 }
             }

@@ -20,23 +20,25 @@ struct SetAsideView: View {
                 EmptyPage(title: AppCopy.setAsideEmptyTitle, message: AppCopy.setAsideEmptyMessage)
             } else {
                 List {
-                    ForEach(items) { question in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(question.text)
-                            Button(AppCopy.bringBack) {
-                                bringBack(question)
+                    Group {
+                        ForEach(items) { question in
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(question.text)
+                                Button(AppCopy.bringBack) {
+                                    bringBack(question)
+                                }
+                                .buttonStyle(.borderless)
+                                .frame(minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.borderless)
-                            .frame(minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
                         }
                     }
+                    .paperRows()
                 }
             }
         }
         .paperPage()
-        .navigationTitle(AppCopy.setAsideTitle)
-        .navigationBarTitleDisplayMode(.large)
+        .wordsTitle(AppCopy.setAsideTitle)
         .alert(AppCopy.saveFailedTitle, isPresented: $failed) {
             Button(AppCopy.okButton, role: .cancel) {}
         } message: {

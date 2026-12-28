@@ -59,7 +59,7 @@ struct RecorderView: View {
                 VStack(spacing: DesignTokens.Spacing.xs) {
                     Text(AppCopy.answeringLabel)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                     if let answeringText {
                         Text(answeringText)
                             .font(.title3)
@@ -67,7 +67,7 @@ struct RecorderView: View {
                     }
                     Text(AppCopy.reinstatement)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                 }
                 .multilineTextAlignment(.center)
             }
@@ -79,7 +79,7 @@ struct RecorderView: View {
             if isRecording || isInterrupted {
                 Label(AppCopy.keptOnPhoneLabel, systemImage: "checkmark.circle")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DesignTokens.soft)
                     .transition(.opacity)
             }
             TimelineView(.periodic(from: tickAnchor, by: 1)) { context in
@@ -223,14 +223,15 @@ private struct LiveTranscript: View {
             VStack(alignment: .leading, spacing: DesignTokens.Spacing.s) {
                 if settled.isEmpty && tentative.isEmpty {
                     Text(AppCopy.liveTextPlaceholder)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                 }
                 if !settled.isEmpty {
                     Text(settled)
+                        .foregroundStyle(DesignTokens.ink)
                 }
                 if !tentative.isEmpty {
                     Text(tentative)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DesignTokens.soft)
                 }
             }
             .font(.title3)
