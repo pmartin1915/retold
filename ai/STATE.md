@@ -20,7 +20,7 @@
 1.1 work on main: comeup run 2 (#26-#31, 2026-11-09) and run 3 (#33, #35, 2026-11-11: recorder capsule + record ring, cheap live text, serif for the user's words, story/confirm/Home redesign, dark-mode CI capture). **1.1.0 build 16.1 (deploy run 16, main `bc11052`) uploaded to TestFlight 2026-11-11**; no submission. Scorecards: `ai/comeup/2026-11-09/`, `ai/comeup/2026-11-10/`.
 
 ## Waiting on Perry
-1. Try 1.3.0 on TestFlight (Settings, Background, White) and say whether it can go to App Review once 1.2.0 is live.
+1. Try 1.3.0 on TestFlight (Settings, Background, White) and say whether it can go to App Review once 1.2.0 is live. **Perry, sweep 2026-12-29-a: will try 1.3.0 on TestFlight this week and answer in a session.**
 
 ## Hard dates
 - 2026-10-16: StoryCue submit (frees Perry's device time).
